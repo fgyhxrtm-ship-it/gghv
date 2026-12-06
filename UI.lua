@@ -9525,7 +9525,7 @@ end))
 
     BuildFrameStyleDropdown(SettingsScroll, SettingsPage, MainFrame)
 
-    -- 新增：背景切换、点击图案、启动功能音效
+    -- 移植：仅保留背景切换；点击贴图和启动音效继续使用原脚本实现
     do
         if _G.KuanClickFxEnabled == nil then _G.KuanClickFxEnabled = true end
         if _G.KuanStartSoundEnabled == nil then _G.KuanStartSoundEnabled = true end
@@ -9639,69 +9639,9 @@ end))
             end
         end)
 
-        MakeToggle(SettingsScroll, "点击屏幕出现图案", _G.KuanClickFxEnabled, function(v)
-            _G.KuanClickFxEnabled = v
-        end, 348)
-        MakeToggle(SettingsScroll, "启动功能时播放音效", _G.KuanStartSoundEnabled, function(v)
-            _G.KuanStartSoundEnabled = v
-        end, 390)
-
         pcall(function()
             SettingsScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(SettingsScroll.CanvasSize.Y.Offset, 450))
         end)
-
-        local actionSound
-        pcall(function()
-            actionSound = Instance.new("Sound")
-            actionSound.Name = "FengUIActionSound"
-            actionSound.SoundId = "rbxassetid://9118823101"
-            actionSound.Volume = 0.35
-            actionSound.Parent = game:GetService("SoundService")
-        end)
-
-        local lastFx = 0
-        local function showClickFx(pos)
-            if not _G.KuanClickFxEnabled or not MainFrame.Parent then return end
-            if os.clock() - lastFx < 0.04 then return end
-            lastFx = os.clock()
-            local x = pos.X - MainFrame.AbsolutePosition.X
-            local y = pos.Y - MainFrame.AbsolutePosition.Y
-            if x < 0 or y < 0 or x > MainFrame.AbsoluteSize.X or y > MainFrame.AbsoluteSize.Y then return end
-
-            local mark = Instance.new("TextLabel")
-            mark.BackgroundTransparency = 1
-            mark.AnchorPoint = Vector2.new(0.5, 0.5)
-            mark.Position = UDim2.fromOffset(x, y)
-            mark.Size = UDim2.fromOffset(20, 20)
-            mark.Font = Enum.Font.GothamBold
-            mark.Text = "✦"
-            mark.TextSize = 20
-            mark.TextColor3 = CurrentTheme.Accent or Color3.fromRGB(90, 160, 255)
-            mark.ZIndex = 1000
-            mark.Parent = MainFrame
-            TweenService:Create(mark, TweenInfo.new(0.4, Enum.EasingStyle.Quad), {
-                Size = UDim2.fromOffset(40, 40),
-                TextTransparency = 1,
-                Rotation = 35,
-            }):Play()
-            task.delay(0.45, function()
-                if mark and mark.Parent then mark:Destroy() end
-            end)
-        end
-
-        Lifecycle.Track(UserInputService.InputBegan:Connect(function(input)
-            local t = input.UserInputType
-            if t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch then return end
-            local p = input.Position
-            showClickFx(Vector2.new(p.X, p.Y))
-            if _G.KuanStartSoundEnabled and actionSound then
-                pcall(function()
-                    actionSound:Stop()
-                    actionSound.TimePosition = 0
-                    actionSound:Play()
-                end)
-            end
-        end))
 
         Lifecycle.OnDestroy(function()
             pcall(function()
@@ -16939,6 +16879,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local localPlayer = Players.LocalPlayer
 local ACCENT = Color3.fromRGB(0, 209, 255)
 
+
 local HubState = rawget(_G, "HubState")
 if type(HubState) ~= "table" then
     HubState = {}
@@ -17174,67 +17115,6 @@ local CAVE_DRIP_SOUND = "rbxasset://sounds/impact_water.mp3"
         return part
     end
 
-    local function buildAbyssSymbol(parentObject)
-        local symbol = create("Model", parentObject, { Name = "SemysAbyssSCore" })
-        local accent = currentAccent()
-        local warm = accent:Lerp(HOT_RED, 0.48)
-
-        local anchor = newPart(symbol, "SymbolAnchor", Vector3.new(0.4, 0.4, 0.4), CFrame.new(), accent, Enum.Material.SmoothPlastic, 1)
-        anchor.Transparency = 1
-        anchor.CanCollide = false
-        anchor.CanQuery = false
-        symbol.PrimaryPart = anchor
-
-        local GROW = 0.62
-        local SAMPLES = 10
-
-        local segments = {
-            { "accent", -0.35, 4.10, -1.45, 3.40, -2.60, 2.70, -3.70, 2.05 },
-            { "warm",   -3.55, 3.80, -2.65, 3.25, -1.70, 2.68, -0.70, 2.10 },
-            { "accent", -4.25, 0.05, -2.97, 0.05, -1.72, 0.05, -0.55, 0.05 },
-            { "warm",   -2.15, 1.55, -2.15, -0.25, -2.15, -2.15, -2.15, -4.05 },
-            { "warm",   -2.15, -4.05, -2.28, -4.13, -2.42, -4.20, -2.55, -4.25 },
-            { "accent", -2.55, -0.50, -3.00, -1.70, -3.48, -2.88, -3.95, -4.05 },
-            { "warm",   -1.55, -0.55, -1.38, -0.90, -1.22, -1.35, -1.05, -1.75 },
-            { "accent", 0.45, 4.15, 0.28, 3.15, 0.22, 2.35, 0.20, 1.55 },
-            { "warm",   0.45, 4.15, 1.70, 4.12, 2.95, 4.10, 3.50, 4.10 },
-            { "warm",   3.50, 4.10, 3.60, 3.45, 3.66, 2.95, 3.72, 2.50 },
-            { "warm",   3.72, 2.50, 3.90, 2.10, 4.10, 1.75, 4.30, 1.50 },
-            { "accent", 0.05, 0.20, 1.15, 0.20, 2.25, 0.20, 3.35, 0.20 },
-            { "accent", 3.35, 0.20, 3.05, -0.95, 2.05, -2.35, 1.15, -3.60 },
-            { "warm",   1.05, 0.10, 1.85, -1.25, 3.15, -2.80, 4.25, -3.75 },
-        }
-
-        for _, seg in ipairs(segments) do
-            local mode = seg[1]
-            local color = mode == "warm" and warm or accent
-            local a = Vector3.new(seg[2], seg[3], 0)
-            local b = Vector3.new(seg[4], seg[5], 0)
-            local c = Vector3.new(seg[6], seg[7], 0)
-            local d = Vector3.new(seg[8], seg[9], 0)
-            for k = 1, SAMPLES do
-                local p0 = cubicBezier(a, b, c, d, (k - 1) / SAMPLES)
-                local p1 = cubicBezier(a, b, c, d, k / SAMPLES)
-                local glow = cylinderBetween(symbol, "SGlow", p0, p1, GROW, color, Enum.Material.Neon, 0.3)
-                registerAccent(glow, mode)
-            end
-            for _, point in ipairs({ a, d }) do
-                local cap = newPart(symbol, "SJoint", Vector3.new(GROW, GROW, GROW), CFrame.new(point), color, Enum.Material.Neon, 0.3)
-                cap.Shape = Enum.PartType.Ball
-                registerAccent(cap, mode)
-            end
-        end
-
-        local locals = {}
-        for _, part in ipairs(symbol:GetDescendants()) do
-            if part:IsA("BasePart") then
-                locals[#locals + 1] = { Part = part, Local = part.CFrame }
-            end
-        end
-        abyss.SymbolPartLocals = locals
-        return symbol
-    end
-
     local function buildAbyssScene()
         local scene= create("Model", nil,{Name= "SemysSunkenAbyssSanctuary"})abyss.AbyssScene= scene abyss.CachedRoots[#abyss.CachedRoots+ 1]= scene
         abyss.WaterfallStrips={}
@@ -17399,7 +17279,6 @@ local CAVE_DRIP_SOUND = "rbxasset://sounds/impact_water.mp3"
     end
     rounded("SanctuaryAltarIsland", Vector3.new(27,4.4,23), CFrame.new(0,- 0.3, basinCenter.Z), stoneWet, true, true)rounded("SanctuaryAltarStep", Vector3.new(17,2.2,13), CFrame.new(0,1.0, basinCenter.Z), stoneEdge, true, true)makePart("SanctuaryAltarCore", Vector3.new(4.4,6.2,4.4), CFrame.new(0,4.8, basinCenter.Z), metalDark, Enum.Material.Metal,0, nil, true, true)
     local altarRing= decor("AltarEnergyRing", Vector3.new(0.16,13.5,13.5), CFrame.new(0,0.17, basinCenter.Z)* CFrame.Angles(0,0, math.pi* 0.5), accent, Enum.Material.Neon,0.72)altarRing.Shape= Enum.PartType.Cylinder registerAccent(altarRing,"warm")abyss.AltarRing= altarRing
-    local symbol= buildAbyssSymbol(scene)abyss.SSymbol= symbol
     abyss.SSymbolBase= CFrame.new(0,13.5, basinCenter.Z)pcall( function()symbol:PivotTo(abyss.SSymbolBase)
     end)abyss.SymbolLight= lightAt("SanctuaryAltar", Vector3.new(0,10.3, basinCenter.Z+ 1), accent,38,1.0,1.4)registerAccent(abyss.SymbolLight,"warm")addCollider(0, basinCenter.Z,7.5)
     local columnCount= compact and 8 or 12
