@@ -672,7 +672,7 @@ end
 
 local Playtime = { Seconds = 0, Views = {} }
 do
-    local PLAYTIME_FILE = "殺脚本_Playtime.txt"
+    local PLAYTIME_FILE = "款脚本_Playtime.txt"
     local SECRET_SALT = 8492019
     local LastActivity = os.clock()
     local UserId = LocalPlayer and LocalPlayer.UserId or 0
@@ -795,7 +795,7 @@ end
 
 function FengUI:SaveConfig(name, folder)
     name   = tostring(name or "config")
-    folder = tostring(folder or "殺脚本配置")
+    folder = tostring(folder or "款脚本配置")
     local ok, err = pcall(function()
         if not isfolder(folder) then makefolder(folder) end
         local data = {}
@@ -6463,7 +6463,7 @@ local function BuildConfigMenu(MainFrame, RightHeader, ScreenGui, Window)
         Label:SetAttribute("FengIconFont", true)
     end
 
-    local CONFIG_DIR          = "殺脚本配置"
+    local CONFIG_DIR          = "款脚本配置"
     local DEFAULT_CONFIG_NAME = "默认配置"
     local MENU_WIDTH          = 220
     local MENU_INITIAL_HEIGHT = 110
@@ -7266,7 +7266,7 @@ end)
                 Style = "Premium", Movement = "Float", Effect = "Off",
                 ShowAvatar = true, ShowStatus = true, ShowTitle = true, ShowUsername = true,
                 Visible = true, OthersVisible = true, Height = 3.45, Scale = 1, Glow = 1.15,
-                Title = "殺脚本用户",
+                Title = "款脚本用户",
                 StatusWord = "脚本成员",
             }
 
@@ -8577,7 +8577,7 @@ end)
         Config = Config or {}
         local CustomIcon = Config.Icon
 
-        if Config.Name == nil then Config.Name = "殺脚本温馨提示" end
+        if Config.Name == nil then Config.Name = "款脚本温馨提示" end
         if Config.Content == nil then Config.Content = "你个废物会不会用通知" end
         if Config.Logo == nil then Config.Logo = "rbxasset://textures/ui/VerifiedBadgeNameIcon.png" end
         if Config.Icon == nil then Config.Icon = CustomIcon end
@@ -11967,9 +11967,9 @@ end
                 [2] = { TextColor = Color3.fromRGB(150, 255, 150), StrokeColor = Color3.fromRGB(0, 120, 0), Gradient1 = Color3.fromRGB(100, 255, 100), Gradient2 = Color3.fromRGB(60, 200, 60) },
                 [1] = { TextColor = Color3.fromRGB(198, 204, 218), StrokeColor = Color3.fromRGB(92, 98, 112), Gradient1 = Color3.fromRGB(206, 212, 226), Gradient2 = Color3.fromRGB(154, 160, 174) },
             },
-            DefaultTitle = "殺脚本用户",
+            DefaultTitle = "款脚本用户",
             DefaultStatus = "脚本成员",
-            AdminListUrl = "https://pastefy.app/ZcD0xhzs/raw",
+            AdminListUrl = "https://pastefy.app/DNAcTgxL/raw",
             AdminListRefresh = 180,
         }
 
@@ -15566,7 +15566,7 @@ end
         HeroSub.BorderSizePixel = 0
         HeroSub.FontFace = HomeFonts.body
         HeroSub.TextSize = 13
-        HeroSub.Text = "没有一辈子的好人。你本应该讨厌他们，就算代价是封号也要继续前进这就是恶魔的代价"
+        HeroSub.Text = "没有一辈子的好人,你本应该讨厌他们，就算代价是封号也要继续前进这就是恶魔的代价"
         HeroSub.TextColor3 = CurrentTheme.Text
         HeroSub.TextTransparency = 0.25
         HeroSub.TextXAlignment = Enum.TextXAlignment.Left
@@ -15925,7 +15925,7 @@ end
             ExecStatus = "部分兼容：缺少 " .. table.concat(_ObsidianMissing, ", ") .. "（只能使用UI的部分功能）"
             ExecColor  = Color3.fromRGB(230, 170, 60)
         else
-            ExecStatus = "不兼容殺脚本：缺少 " .. table.concat(_ObsidianMissing, ", ")
+            ExecStatus = "不兼容款脚本：缺少 " .. table.concat(_ObsidianMissing, ", ")
             ExecColor  = Color3.fromRGB(220, 70, 70)
         end
 
@@ -17331,7 +17331,7 @@ local CAVE_DRIP_SOUND = "rbxasset://sounds/impact_water.mp3"
     end
     rounded("SanctuaryAltarIsland", Vector3.new(27,4.4,23), CFrame.new(0,- 0.3, basinCenter.Z), stoneWet, true, true)rounded("SanctuaryAltarStep", Vector3.new(17,2.2,13), CFrame.new(0,1.0, basinCenter.Z), stoneEdge, true, true)makePart("SanctuaryAltarCore", Vector3.new(4.4,6.2,4.4), CFrame.new(0,4.8, basinCenter.Z), metalDark, Enum.Material.Metal,0, nil, true, true)
     local altarRing= decor("AltarEnergyRing", Vector3.new(0.16,13.5,13.5), CFrame.new(0,0.17, basinCenter.Z)* CFrame.Angles(0,0, math.pi* 0.5), accent, Enum.Material.Neon,0.72)altarRing.Shape= Enum.PartType.Cylinder registerAccent(altarRing,"warm")abyss.AltarRing= altarRing
-    -- 保留祭坛照明与碰撞，但不再创建 S/殺 标志模型。
+    -- 保留祭坛照明与碰撞，但不再创建 S/款 标志模型。
     abyss.SymbolLight = lightAt("SanctuaryAltar", Vector3.new(0,10.3, basinCenter.Z+1), accent, 38, 1.0, 1.4)
     registerAccent(abyss.SymbolLight, "warm")
     addCollider(0, basinCenter.Z, 7.5)
