@@ -672,7 +672,7 @@ end
 
 local Playtime = { Seconds = 0, Views = {} }
 do
-    local PLAYTIME_FILE = "款脚本_Playtime.txt"
+    local PLAYTIME_FILE = "殺脚本_Playtime.txt"
     local SECRET_SALT = 8492019
     local LastActivity = os.clock()
     local UserId = LocalPlayer and LocalPlayer.UserId or 0
@@ -795,7 +795,7 @@ end
 
 function FengUI:SaveConfig(name, folder)
     name   = tostring(name or "config")
-    folder = tostring(folder or "款脚本配置")
+    folder = tostring(folder or "殺脚本配置")
     local ok, err = pcall(function()
         if not isfolder(folder) then makefolder(folder) end
         local data = {}
@@ -6463,7 +6463,7 @@ local function BuildConfigMenu(MainFrame, RightHeader, ScreenGui, Window)
         Label:SetAttribute("FengIconFont", true)
     end
 
-    local CONFIG_DIR          = "款脚本配置"
+    local CONFIG_DIR          = "殺脚本配置"
     local DEFAULT_CONFIG_NAME = "默认配置"
     local MENU_WIDTH          = 220
     local MENU_INITIAL_HEIGHT = 110
@@ -7266,7 +7266,7 @@ end)
                 Style = "Premium", Movement = "Float", Effect = "Off",
                 ShowAvatar = true, ShowStatus = true, ShowTitle = true, ShowUsername = true,
                 Visible = true, OthersVisible = true, Height = 3.45, Scale = 1, Glow = 1.15,
-                Title = "款脚本用户",
+                Title = "殺脚本用户",
                 StatusWord = "脚本成员",
             }
 
@@ -8577,7 +8577,7 @@ end)
         Config = Config or {}
         local CustomIcon = Config.Icon
 
-        if Config.Name == nil then Config.Name = "款脚本温馨提示" end
+        if Config.Name == nil then Config.Name = "殺脚本温馨提示" end
         if Config.Content == nil then Config.Content = "你个废物会不会用通知" end
         if Config.Logo == nil then Config.Logo = "rbxasset://textures/ui/VerifiedBadgeNameIcon.png" end
         if Config.Icon == nil then Config.Icon = CustomIcon end
@@ -9524,206 +9524,6 @@ end))
     BuildColorPresetDropdown(SettingsScroll, SettingsPage, MainFrame, WindowGradient)
 
     BuildFrameStyleDropdown(SettingsScroll, SettingsPage, MainFrame)
-
-    -- ===== 从新UI移植：背景切换、点击贴图、启动音效 =====
-    if _G.KuanClickFxEnabled == nil then _G.KuanClickFxEnabled = true end
-    if _G.KuanStartSoundEnabled == nil then _G.KuanStartSoundEnabled = true end
-
-    local bgImage = Instance.new("ImageLabel")
-    bgImage.Size = UDim2.new(1, 0, 1, 0)
-    bgImage.BackgroundTransparency = 1
-    bgImage.ZIndex = 0
-    bgImage.Parent = MainFrame
-    Instance.new("UICorner", bgImage).CornerRadius = UDim.new(0, SapphireStyle.Radius)
-
-    local bgOptions = {
-        ["默认背景"]     = "",
-        ["猫羽雫背景"]   = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/mmexport1792866121556.webp",
-        ["约翰多背景"]   = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/image_download_1792867023409.jpg",
-        ["忧郁背景"]     = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/image_download_1792866652682%20(1).jpg",
-    }
-
-    -- 1. 背景图下拉框，放在原有设置的最下面 (Y=306)
-    local bgFrame = Instance.new("Frame")
-    bgFrame.Size = UDim2.new(1, -24, 0, 42)
-    bgFrame.Position = UDim2.new(0, 12, 0, 258)
-    bgFrame.BackgroundTransparency = 1
-    bgFrame.Parent = SettingsScroll
-
-    local bgLabel = Instance.new("TextLabel")
-    bgLabel.Size = UDim2.new(1, -130, 0, 18)
-    bgLabel.Position = UDim2.new(0, 15, 0.5, -9)
-    bgLabel.BackgroundTransparency = 1
-    bgLabel.Font = Enum.Font.GothamMedium
-    bgLabel.Text = "切换背景图"
-    bgLabel.TextSize = 13
-    bgLabel.TextXAlignment = Enum.TextXAlignment.Left
-    bgLabel.TextColor3 = CurrentTheme.Text
-    bgLabel.Parent = bgFrame
-
-    local bgBtn = Instance.new("TextButton")
-    bgBtn.Size = UDim2.new(0, 100, 0, 26)
-    bgBtn.Position = UDim2.new(1, -15, 0.5, 0)
-    bgBtn.AnchorPoint = Vector2.new(1, 0.5)
-    bgBtn.BackgroundColor3 = Color3.fromRGB(26, 28, 36)
-    bgBtn.Text = ""
-    bgBtn.AutoButtonColor = false
-    bgBtn.Parent = bgFrame
-    Instance.new("UICorner", bgBtn).CornerRadius = UDim.new(0, 5)
-
-    local bgValueLbl = Instance.new("TextLabel")
-    bgValueLbl.Size = UDim2.new(1, -10, 1, 0)
-    bgValueLbl.Position = UDim2.new(0, 8, 0, 0)
-    bgValueLbl.BackgroundTransparency = 1
-    bgValueLbl.Font = Enum.Font.GothamBold
-    bgValueLbl.TextSize = 11
-    bgValueLbl.TextXAlignment = Enum.TextXAlignment.Left
-    bgValueLbl.TextColor3 = CurrentTheme.Text
-    bgValueLbl.Text = "默认背景"
-    bgValueLbl.Parent = bgBtn
-
-    local menu = Instance.new("Frame")
-    menu.Size = UDim2.new(0, 190, 0, 4 * 30 + 8)
-    menu.BackgroundColor3 = CurrentTheme.Main
-    menu.BorderSizePixel = 0
-    menu.Visible = false
-    menu.ZIndex = 220
-    menu.Parent = MainFrame
-    Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 8)
-    local list = Instance.new("UIListLayout")
-    list.Parent = menu
-
-    local isOpen = false
-    local options = {"默认背景", "猫羽雫背景", "约翰多背景", "忧郁背景"}
-    for _, opt in ipairs(options) do
-        local row = Instance.new("TextButton")
-        row.Size = UDim2.new(1, 0, 0, 30)
-        row.BackgroundTransparency = 0.6
-        row.BackgroundColor3 = CurrentTheme.Main
-        row.Text = ""
-        row.Parent = menu
-        Instance.new("UICorner", row).CornerRadius = UDim.new(0, 5)
-        local lbl = Instance.new("TextLabel")
-        lbl.Size = UDim2.new(1, -20, 1, 0)
-        lbl.Position = UDim2.new(0, 10, 0, 0)
-        lbl.BackgroundTransparency = 1
-        lbl.Font = Enum.Font.GothamMedium
-        lbl.Text = opt
-        lbl.TextSize = 12
-        lbl.TextXAlignment = Enum.TextXAlignment.Left
-        lbl.TextColor3 = CurrentTheme.Text
-        lbl.Parent = row
-        row.MouseButton1Click:Connect(function()
-            bgValueLbl.Text = opt
-            menu.Visible = false
-            isOpen = false
-            local url = bgOptions[opt]
-            if not url or url == "" then
-                bgImage.Visible = false
-                WindowGradient.Enabled = true
-            else
-                WindowGradient.Enabled = false
-                task.spawn(function()
-                    local asset = MediaManager:Image(url)
-                    if asset and asset ~= "" then
-                        bgImage.Visible = true
-                        bgImage.Image = asset
-                    else
-                        bgImage.Visible = false
-                        WindowGradient.Enabled = true
-                    end
-                end)
-            end
-        end)
-    end
-
-    bgBtn.MouseButton1Click:Connect(function()
-        if isOpen then
-            menu.Visible = false
-            isOpen = false
-        else
-            local abs = bgBtn.AbsolutePosition
-            menu.Position = UDim2.fromOffset(abs.X - 90, abs.Y + 30)
-            menu.Visible = true
-            isOpen = true
-        end
-    end)
-
-    -- 2. 两个开关，排在背景图下面
-    MakeToggle(SettingsScroll, "点击屏幕贴图", _G.KuanClickFxEnabled, function(enabled)
-        _G.KuanClickFxEnabled = enabled
-    end, 300)
-
-    MakeToggle(SettingsScroll, "启动音效", _G.KuanStartSoundEnabled, function(enabled)
-        _G.KuanStartSoundEnabled = enabled
-    end, 342)
-
-    -- 点击贴图与启动音效功能接线
-    -- 可替换为自己的 Roblox 图片资源 ID
-    local KUAN_CLICK_IMAGE = "rbxassetid://6031094678"
-    local KUAN_START_SOUND = "rbxasset://sounds/electronicpingshort.wav"
-    local KUAN_CLICK_SIZE = 76
-    local KUAN_CLICK_LIFETIME = 0.42
-    local clickFxGui = Instance.new("ScreenGui")
-    clickFxGui.Name = "KuanClickEffectGui"
-    clickFxGui.IgnoreGuiInset = true
-    clickFxGui.ResetOnSpawn = false
-    clickFxGui.DisplayOrder = 100000
-    clickFxGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    pcall(function() clickFxGui.Parent = CoreGui end)
-    if not clickFxGui.Parent then
-        clickFxGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
-    end
-
-    local function playKuanSound(soundId, volume, speed)
-        local sound = Instance.new("Sound")
-        sound.SoundId = soundId
-        sound.Volume = volume or 0.45
-        sound.PlaybackSpeed = speed or 1
-        sound.Parent = game:GetService("SoundService")
-        sound:Play()
-        task.delay(3, function()
-            if sound and sound.Parent then sound:Destroy() end
-        end)
-    end
-
-    local function showKuanClickImage(position)
-        if not _G.KuanClickFxEnabled then return end
-        local image = Instance.new("ImageLabel")
-        image.Name = "KuanClickImage"
-        image.AnchorPoint = Vector2.new(0.5, 0.5)
-        image.Position = UDim2.fromOffset(position.X, position.Y)
-        image.Size = UDim2.fromOffset(KUAN_CLICK_SIZE, KUAN_CLICK_SIZE)
-        image.BackgroundTransparency = 1
-        image.Image = KUAN_CLICK_IMAGE
-        image.ImageTransparency = 0.08
-        image.ZIndex = 10
-        image.Parent = clickFxGui
-        local tween = TweenService:Create(image,
-            TweenInfo.new(KUAN_CLICK_LIFETIME, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-            {Size = UDim2.fromOffset(KUAN_CLICK_SIZE * 1.75, KUAN_CLICK_SIZE * 1.75),
-             ImageTransparency = 1, Rotation = 35})
-        tween:Play()
-        tween.Completed:Connect(function()
-            if image then image:Destroy() end
-        end)
-    end
-
-    UserInputService.InputBegan:Connect(function(input, processed)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            showKuanClickImage(input.Position)
-        end
-    end)
-
-    if _G.KuanStartSoundEnabled then
-        task.delay(0.25, function()
-            if clickFxGui and clickFxGui.Parent then
-                playKuanSound(KUAN_START_SOUND, 0.45, 1)
-            end
-        end)
-    end
-    -- ===== 移植功能结束 =====
 
     local CustPage = Instance.new("Frame")
     CustPage.Size = UDim2.new(1, -151, 1, 0)
@@ -11997,7 +11797,7 @@ end
                 [2] = { TextColor = Color3.fromRGB(150, 255, 150), StrokeColor = Color3.fromRGB(0, 120, 0), Gradient1 = Color3.fromRGB(100, 255, 100), Gradient2 = Color3.fromRGB(60, 200, 60) },
                 [1] = { TextColor = Color3.fromRGB(198, 204, 218), StrokeColor = Color3.fromRGB(92, 98, 112), Gradient1 = Color3.fromRGB(206, 212, 226), Gradient2 = Color3.fromRGB(154, 160, 174) },
             },
-            DefaultTitle = "款脚本用户",
+            DefaultTitle = "殺脚本用户",
             DefaultStatus = "脚本成员",
             AdminListUrl = "https://pastefy.app/ZcD0xhzs/raw",
             AdminListRefresh = 180,
@@ -13835,7 +13635,7 @@ end
     task.delay(0.1, AnimateWindowIn)
 
 local MenuIcon
-do
+local function createMenuIcon()
     local iconSize       = 40                       
     local draggable      = true
     local DragRate       = 25
@@ -14144,6 +13944,7 @@ do
         end,
     }
 end
+createMenuIcon()
 
 MainFrame.Visible = true
 
@@ -15954,7 +15755,7 @@ end
             ExecStatus = "部分兼容：缺少 " .. table.concat(_ObsidianMissing, ", ") .. "（只能使用UI的部分功能）"
             ExecColor  = Color3.fromRGB(230, 170, 60)
         else
-            ExecStatus = "不兼容款脚本：缺少 " .. table.concat(_ObsidianMissing, ", ")
+            ExecStatus = "不兼容殺脚本：缺少 " .. table.concat(_ObsidianMissing, ", ")
             ExecColor  = Color3.fromRGB(220, 70, 70)
         end
 
