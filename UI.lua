@@ -9525,132 +9525,128 @@ end))
 
     BuildFrameStyleDropdown(SettingsScroll, SettingsPage, MainFrame)
 
-    -- 移植：仅保留背景切换；点击贴图和启动音效继续使用原脚本实现
-    do
-        if _G.KuanClickFxEnabled == nil then _G.KuanClickFxEnabled = true end
-        if _G.KuanStartSoundEnabled == nil then _G.KuanStartSoundEnabled = true end
+    -- ===== 从新UI移植：背景切换、点击贴图、启动音效 =====
+    local bgImage = Instance.new("ImageLabel")
+    bgImage.Size = UDim2.new(1, 0, 1, 0)
+    bgImage.BackgroundTransparency = 1
+    bgImage.ZIndex = 0
+    bgImage.Parent = MainFrame
+    Instance.new("UICorner", bgImage).CornerRadius = UDim.new(0, SapphireStyle.Radius)
 
-        local bgImage = Instance.new("ImageLabel")
-        bgImage.Name = "FengCustomBackground"
-        bgImage.Size = UDim2.new(1, 0, 1, 0)
-        bgImage.BackgroundTransparency = 1
-        bgImage.ImageTransparency = 0.12
-        bgImage.ScaleType = Enum.ScaleType.Crop
-        bgImage.ZIndex = 0
-        bgImage.Visible = false
-        bgImage.Parent = MainFrame
+    local bgOptions = {
+        ["默认背景"]     = "",
+        ["猫羽雫背景"]   = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/mmexport1792866121556.webp",
+        ["约翰多背景"]   = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/image_download_1792867023409.jpg",
+        ["忧郁背景"]     = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/image_download_1792866652682%20(1).jpg",
+    }
 
-        local bgOptions = {
-            ["默认背景"] = "",
-            ["猫羽雫背景"] = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/mmexport1792866121556.webp",
-            ["约翰多背景"] = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/image_download_1792867023409.jpg",
-            ["忧郁背景"] = "https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/image_download_1792866652682%20(1).jpg",
-        }
+    -- 1. 背景图下拉框，放在原有设置的最下面 (Y=306)
+    local bgFrame = Instance.new("Frame")
+    bgFrame.Size = UDim2.new(1, -24, 0, 42)
+    bgFrame.Position = UDim2.new(0, 12, 0, 258)
+    bgFrame.BackgroundTransparency = 1
+    bgFrame.Parent = SettingsScroll
 
-        local bgRow = Instance.new("Frame")
-        bgRow.Size = UDim2.new(1, -24, 0, 42)
-        bgRow.Position = UDim2.new(0, 12, 0, 306)
-        bgRow.BackgroundTransparency = 1
-        bgRow.Parent = SettingsScroll
+    local bgLabel = Instance.new("TextLabel")
+    bgLabel.Size = UDim2.new(1, -130, 0, 18)
+    bgLabel.Position = UDim2.new(0, 15, 0.5, -9)
+    bgLabel.BackgroundTransparency = 1
+    bgLabel.Font = Enum.Font.GothamMedium
+    bgLabel.Text = "切换背景图"
+    bgLabel.TextSize = 13
+    bgLabel.TextXAlignment = Enum.TextXAlignment.Left
+    bgLabel.TextColor3 = CurrentTheme.Text
+    bgLabel.Parent = bgFrame
 
-        local bgTitle = Instance.new("TextLabel")
-        bgTitle.Size = UDim2.new(1, -125, 1, 0)
-        bgTitle.Position = UDim2.new(0, 15, 0, 0)
-        bgTitle.BackgroundTransparency = 1
-        bgTitle.Font = Enum.Font.GothamMedium
-        bgTitle.Text = "切换背景图"
-        bgTitle.TextSize = 13
-        bgTitle.TextXAlignment = Enum.TextXAlignment.Left
-        bgTitle.TextColor3 = CurrentTheme.Text
-        bgTitle.Parent = bgRow
+    local bgBtn = Instance.new("TextButton")
+    bgBtn.Size = UDim2.new(0, 100, 0, 26)
+    bgBtn.Position = UDim2.new(1, -15, 0.5, 0)
+    bgBtn.AnchorPoint = Vector2.new(1, 0.5)
+    bgBtn.BackgroundColor3 = Color3.fromRGB(26, 28, 36)
+    bgBtn.Text = ""
+    bgBtn.AutoButtonColor = false
+    bgBtn.Parent = bgFrame
+    Instance.new("UICorner", bgBtn).CornerRadius = UDim.new(0, 5)
 
-        local bgButton = Instance.new("TextButton")
-        bgButton.Size = UDim2.new(0, 108, 0, 27)
-        bgButton.Position = UDim2.new(1, -8, 0.5, 0)
-        bgButton.AnchorPoint = Vector2.new(1, 0.5)
-        bgButton.BackgroundColor3 = CurrentTheme.Element or Color3.fromRGB(35, 38, 48)
-        bgButton.Text = "默认背景"
-        bgButton.TextColor3 = CurrentTheme.Text
-        bgButton.TextSize = 11
-        bgButton.Font = Enum.Font.GothamMedium
-        bgButton.Parent = bgRow
-        Instance.new("UICorner", bgButton).CornerRadius = UDim.new(0, 6)
+    local bgValueLbl = Instance.new("TextLabel")
+    bgValueLbl.Size = UDim2.new(1, -10, 1, 0)
+    bgValueLbl.Position = UDim2.new(0, 8, 0, 0)
+    bgValueLbl.BackgroundTransparency = 1
+    bgValueLbl.Font = Enum.Font.GothamBold
+    bgValueLbl.TextSize = 11
+    bgValueLbl.TextXAlignment = Enum.TextXAlignment.Left
+    bgValueLbl.TextColor3 = CurrentTheme.Text
+    bgValueLbl.Text = "默认背景"
+    bgValueLbl.Parent = bgBtn
 
-        local bgMenu = Instance.new("Frame")
-        bgMenu.Size = UDim2.new(0, 150, 0, 120)
-        bgMenu.BackgroundColor3 = CurrentTheme.Main
-        bgMenu.BorderSizePixel = 0
-        bgMenu.Visible = false
-        bgMenu.ZIndex = 250
-        bgMenu.Parent = MainFrame
-        Instance.new("UICorner", bgMenu).CornerRadius = UDim.new(0, 7)
-        local bgLayout = Instance.new("UIListLayout")
-        bgLayout.Parent = bgMenu
+    local menu = Instance.new("Frame")
+    menu.Size = UDim2.new(0, 190, 0, 4 * 30 + 8)
+    menu.BackgroundColor3 = CurrentTheme.Main
+    menu.BorderSizePixel = 0
+    menu.Visible = false
+    menu.ZIndex = 220
+    menu.Parent = MainFrame
+    Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 8)
+    local list = Instance.new("UIListLayout")
+    list.Parent = menu
 
-        local bgOpen = false
-        for _, name in ipairs({"默认背景", "猫羽雫背景", "约翰多背景", "忧郁背景"}) do
-            local item = Instance.new("TextButton")
-            item.Size = UDim2.new(1, 0, 0, 30)
-            item.BackgroundColor3 = CurrentTheme.Main
-            item.BackgroundTransparency = 0.15
-            item.BorderSizePixel = 0
-            item.Text = name
-            item.TextColor3 = CurrentTheme.Text
-            item.TextSize = 12
-            item.Font = Enum.Font.GothamMedium
-            item.ZIndex = 251
-            item.Parent = bgMenu
-            item.MouseButton1Click:Connect(function()
-                bgButton.Text = name
-                bgMenu.Visible = false
-                bgOpen = false
-                local url = bgOptions[name]
-                if url == "" then
-                    bgImage.Visible = false
-                    if WindowGradient then WindowGradient.Enabled = true end
-                else
-                    if WindowGradient then WindowGradient.Enabled = false end
-                    task.spawn(function()
-                        local ok, asset = pcall(function() return MediaManager:Image(url) end)
-                        if ok and asset and asset ~= "" and bgImage.Parent then
-                            bgImage.Image = asset
-                            bgImage.Visible = true
-                        else
-                            bgImage.Visible = false
-                            if WindowGradient then WindowGradient.Enabled = true end
-                            warn("[FengUI] 背景图片加载失败：", name)
-                        end
-                    end)
-                end
-            end)
-        end
-
-        bgButton.MouseButton1Click:Connect(function()
-            bgOpen = not bgOpen
-            if bgOpen then
-                local p = bgButton.AbsolutePosition
-                bgMenu.Position = UDim2.fromOffset(
-                    math.max(0, p.X - MainFrame.AbsolutePosition.X - 40),
-                    p.Y - MainFrame.AbsolutePosition.Y + bgButton.AbsoluteSize.Y + 4
-                )
-                bgMenu.Visible = true
+    local isOpen = false
+    local options = {"默认背景", "猫羽雫背景", "约翰多背景", "忧郁背景"}
+    for _, opt in ipairs(options) do
+        local row = Instance.new("TextButton")
+        row.Size = UDim2.new(1, 0, 0, 30)
+        row.BackgroundTransparency = 0.6
+        row.BackgroundColor3 = CurrentTheme.Main
+        row.Text = ""
+        row.Parent = menu
+        Instance.new("UICorner", row).CornerRadius = UDim.new(0, 5)
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(1, -20, 1, 0)
+        lbl.Position = UDim2.new(0, 10, 0, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Font = Enum.Font.GothamMedium
+        lbl.Text = opt
+        lbl.TextSize = 12
+        lbl.TextXAlignment = Enum.TextXAlignment.Left
+        lbl.TextColor3 = CurrentTheme.Text
+        lbl.Parent = row
+        row.MouseButton1Click:Connect(function()
+            bgValueLbl.Text = opt
+            menu.Visible = false
+            isOpen = false
+            local url = bgOptions[opt]
+            if not url or url == "" then
+                bgImage.Visible = false
+                WindowGradient.Enabled = true
             else
-                bgMenu.Visible = false
+                WindowGradient.Enabled = false
+                task.spawn(function()
+                    local asset = MediaManager:Image(url)
+                    if asset and asset ~= "" then
+                        bgImage.Visible = true
+                        bgImage.Image = asset
+                    else
+                        bgImage.Visible = false
+                        WindowGradient.Enabled = true
+                    end
+                end)
             end
         end)
-
-        pcall(function()
-            SettingsScroll.CanvasSize = UDim2.new(0, 0, 0, math.max(SettingsScroll.CanvasSize.Y.Offset, 450))
-        end)
-
-        Lifecycle.OnDestroy(function()
-            pcall(function()
-                if actionSound then actionSound:Destroy() end
-                if bgMenu then bgMenu:Destroy() end
-                if bgImage then bgImage:Destroy() end
-            end)
-        end)
     end
+
+    bgBtn.MouseButton1Click:Connect(function()
+        if isOpen then
+            menu.Visible = false
+            isOpen = false
+        else
+            local abs = bgBtn.AbsolutePosition
+            menu.Position = UDim2.fromOffset(abs.X - 90, abs.Y + 30)
+            menu.Visible = true
+            isOpen = true
+        end
+    end)
+
+
 
     local CustPage = Instance.new("Frame")
     CustPage.Size = UDim2.new(1, -151, 1, 0)
@@ -12874,6 +12870,16 @@ end
             end,
         })
 
+        builder:Button({
+            Parent = body,
+            Name = "杀死玩家",
+            Callback = function()
+                local text = resolveNameInput(kickBox)
+                local ok = AdminMenu.KillByName(text)
+
+            end,
+        })
+
         body.Size = UDim2.new(1, 0, 0, 0)
         body.AutomaticSize = Enum.AutomaticSize.Y
         scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -13752,7 +13758,7 @@ end
     task.delay(0.1, AnimateWindowIn)
 
 local MenuIcon
-local function createMenuIcon()
+do
     local iconSize       = 40                       
     local draggable      = true
     local DragRate       = 25
@@ -14061,7 +14067,6 @@ local function createMenuIcon()
         end,
     }
 end
-createMenuIcon()
 
 MainFrame.Visible = true
 
@@ -16879,7 +16884,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local localPlayer = Players.LocalPlayer
 local ACCENT = Color3.fromRGB(0, 209, 255)
 
-
 local HubState = rawget(_G, "HubState")
 if type(HubState) ~= "table" then
     HubState = {}
@@ -16965,7 +16969,7 @@ local CAVE_DRIP_SOUND = "rbxasset://sounds/impact_water.mp3"
         PortalCFrame = nil, PortalRockData = nil,
         OriginalSky = nil, StarrySky = nil, SkyReplaced = false,
         CompactDevice = false, DecorAccumulator = 0, CaveScale = 1,
-        SSymbol = nil, SSymbolBase = nil, SymbolLight = nil, AltarRing = nil,
+        SymbolLight = nil, AltarRing = nil,
         AltarPosition = Vector3.zero, WaterfallPosition = nil, WaterfallLight = nil,
         WaterfallPool = nil, StructureColliders = {}, StructurePulseLights = {},
         VoidZones = {}, BridgeZones = {}, CaveBounds = nil, CameraBounds = nil,
@@ -17279,8 +17283,7 @@ local CAVE_DRIP_SOUND = "rbxasset://sounds/impact_water.mp3"
     end
     rounded("SanctuaryAltarIsland", Vector3.new(27,4.4,23), CFrame.new(0,- 0.3, basinCenter.Z), stoneWet, true, true)rounded("SanctuaryAltarStep", Vector3.new(17,2.2,13), CFrame.new(0,1.0, basinCenter.Z), stoneEdge, true, true)makePart("SanctuaryAltarCore", Vector3.new(4.4,6.2,4.4), CFrame.new(0,4.8, basinCenter.Z), metalDark, Enum.Material.Metal,0, nil, true, true)
     local altarRing= decor("AltarEnergyRing", Vector3.new(0.16,13.5,13.5), CFrame.new(0,0.17, basinCenter.Z)* CFrame.Angles(0,0, math.pi* 0.5), accent, Enum.Material.Neon,0.72)altarRing.Shape= Enum.PartType.Cylinder registerAccent(altarRing,"warm")abyss.AltarRing= altarRing
-    abyss.SSymbolBase= CFrame.new(0,13.5, basinCenter.Z)pcall( function()symbol:PivotTo(abyss.SSymbolBase)
-    end)abyss.SymbolLight= lightAt("SanctuaryAltar", Vector3.new(0,10.3, basinCenter.Z+ 1), accent,38,1.0,1.4)registerAccent(abyss.SymbolLight,"warm")addCollider(0, basinCenter.Z,7.5)
+    abyss.SymbolLight= lightAt("SanctuaryAltar", Vector3.new(0,10.3, basinCenter.Z+ 1), accent,38,1.0,1.4)registerAccent(abyss.SymbolLight,"warm")addCollider(0, basinCenter.Z,7.5)
     local columnCount= compact and 8 or 12
     for index= 1, columnCount do
         local angle=((index- 1)/ columnCount)* math.pi* 2
@@ -18679,9 +18682,6 @@ local CAVE_DRIP_SOUND = "rbxasset://sounds/impact_water.mp3"
         if abyss.WorkspaceTranslated then return end
         abyss.WorkspaceTranslated = true
         local offsetFrame = CFrame.new(offset)
-        if abyss.SSymbolBase then
-            abyss.SSymbolBase = offsetFrame * abyss.SSymbolBase
-        end
         if typeof(abyss.WaterfallPosition) == "Vector3" then
             abyss.WaterfallPosition = abyss.WaterfallPosition + offset
         end
@@ -18853,27 +18853,6 @@ local CAVE_DRIP_SOUND = "rbxasset://sounds/impact_water.mp3"
         abyss.DecorAccumulator = abyss.DecorAccumulator % interval
         if not abyss.AbyssScene or not abyss.WorkspaceMode then return end
         local worldScale = abyss.WorldScale or 1
-        if abyss.SSymbol and abyss.SSymbol.Parent and abyss.SSymbolBase then
-            local basePosition = abyss.SSymbolBase.Position
-                + Vector3.new(0, math.sin(now * 0.78) * 0.13 * worldScale, 0)
-            local camera = workspace.CurrentCamera
-            local frame = CFrame.new(basePosition)
-            if camera then
-                local look = camera.CFrame.LookVector
-                frame = CFrame.lookAt(basePosition, basePosition + look, camera.CFrame.UpVector)
-            end
-            local okPivot = pcall(function()
-                abyss.SSymbol:PivotTo(frame)
-            end)
-            if not okPivot and abyss.SymbolPartLocals then
-                for _, entry in ipairs(abyss.SymbolPartLocals) do
-                    local part = entry.Part
-                    if part and part.Parent then
-                        part.CFrame = frame * entry.Local
-                    end
-                end
-            end
-        end
         for _, item in ipairs(abyss.WaterfallStrips or {}) do
             local part = item.Part
             if part and part.Parent then
