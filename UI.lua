@@ -15171,7 +15171,7 @@ end
         Config = Config or {}
         local title  = Config.Title or Config.Name or "仪表盘"
         local icon   = Config.Icon or Config.Logo or "rbxassetid://9904843409"
-        local qqLink = tostring(Config.QQGroup or "https://qm.qq.com/q/GDgGTuT66I")
+        local qqLink = tostring(Config.QQGroup or "https://qm.qq.com/q/2F8BtQEuYE")
 
         local function _CheckObsidianCompat()
             local missing = {}
