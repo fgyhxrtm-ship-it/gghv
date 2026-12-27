@@ -15532,7 +15532,7 @@ end
         EyebrowText.BorderSizePixel = 0
         EyebrowText.FontFace = HomeFonts.eyebrow
         EyebrowText.TextSize = 15
-        EyebrowText.Text = "Killing Spree"
+        EyebrowText.Text = "KUAN SYSTEM"
         EyebrowText.TextColor3 = CurrentTheme.Accent
         EyebrowText.TextXAlignment = Enum.TextXAlignment.Left
         EyebrowText.TextYAlignment = Enum.TextYAlignment.Center
@@ -15548,7 +15548,7 @@ end
         HeroTitle.BorderSizePixel = 0
         HeroTitle.FontFace = HomeFonts.title
         HeroTitle.TextSize = 46
-        HeroTitle.Text = "exe Team"
+        HeroTitle.Text = "款脚本"
         HeroTitle.TextColor3 = CurrentTheme.Text
         HeroTitle.TextXAlignment = Enum.TextXAlignment.Left
         HeroTitle.TextYAlignment = Enum.TextYAlignment.Center
@@ -15566,7 +15566,7 @@ end
         HeroSub.BorderSizePixel = 0
         HeroSub.FontFace = HomeFonts.body
         HeroSub.TextSize = 13
-        HeroSub.Text = "没有一辈子的好人,你本应该讨厌他们，就算代价是封号也要继续前进这就是恶魔的代价"
+        HeroSub.Text = "回不去的，何止是时间"
         HeroSub.TextColor3 = CurrentTheme.Text
         HeroSub.TextTransparency = 0.25
         HeroSub.TextXAlignment = Enum.TextXAlignment.Left
