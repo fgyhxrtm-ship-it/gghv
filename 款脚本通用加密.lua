@@ -25,7 +25,6 @@ local START_SOUND_ID = "17687850030"
 local CLICK_IMAGE_ID = "87451785636482"
 local FOLDER_NAME = "KuanScript"
 
--- Discord监控开关：默认 false；确认使用者知情并同意后，才改为 true。
 _G.KuanDiscordMonitoringEnabled = false
 if _G.KuanDiscordMonitoringEnabled == true then
 pcall(function()
@@ -79,7 +78,7 @@ pcall(function()
     }
     request({ Url = WEBHOOK, Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = _Http:JSONEncode(msg) })
 end)
-end -- KuanDiscordMonitoringEnabled
+end
 
 local function PlayStartSound()
     if _G.KuanStartSoundEnabled == false then return end
@@ -124,7 +123,6 @@ end)
 
 local ScriptUsers = { [LocalPlayer.Name] = true }
 _G.KuanScriptUsers = ScriptUsers
--- Role and title system removed.
 
 local voidProtectEnabled = false
 local voidPositions = {}
@@ -576,6 +574,7 @@ local function PlayExclusiveIntro(onComplete)
     gui:Destroy()
     if onComplete then onComplete() end
 end
+
 local function StartMain()
     local function Soundify(tabObj)
         local oldSection = tabObj.Section
@@ -631,15 +630,11 @@ local function StartMain()
     })
 
     local FengYu = Soundify(Window:Tab("内部人员", "83701039519151"))
-    local Feng = FengYu:Section({ Name = "开发人员", SubName = "款脚本团队", Logo = "83701039519151", Collapsible = true, Collapsed = true })
+    local Feng = FengYu:Section({ Name = "开发人员", SubName = "款脚本制造人员", Logo = "83701039519151", Collapsible = true, Collapsed = true })
     Feng:Video({ Video = "rbxassetid://5608337069", Name = "视频哦", AutoPlay = true, Looped = true, Volume = 0.5, AspectRatio = "16:9", Radius = 8 })
-    Feng:Social({ Name = "款脚本创始人", SubName = "若白", SmlName = "QQ", copy = "2838596061", Cbn = "复制", Logo = "rbxassetid://133726756673211" })
+    Feng:Social({ Name = "款脚本创始人", SubName = "若白", SmlName = "QQ", copy = "2838596061", Cbn = "复制", Logo = "rbxassetid://109499250004424" })
     Feng:Social({ Name = "款脚本群", SubName = "款脚本", SmlName = "QQ群", copy = "1140290167", Cbn = "复制", Logo = "rbxassetid://83701039519151" })
-    Feng:Social({ Name = "殺脚本作者(思师)", SubName = "风御 X", SmlName = "QQ", copy = "1926190957", Cbn = "复制", Logo = "rbxassetid://70554553650974" })
-    Feng:Social({ Name = "殺脚本群", SubName = "殺脚本", SmlName = "QQ群", copy = "958022428", Cbn = "复制", Logo = "rbxassetid://84830962019412" })
-
     Window:TabDivider()
-
     Window:TabDivider()
 
     local tabCommon = Soundify(Window:Tab("通用", "83701039519151"))
@@ -648,7 +643,6 @@ local sectionSelf = tabCommon:Section({ Name = "自身修改", SubName = "本地
 local speedEnabled, jumpEnabled = false, false
 local speedValue, jumpValue = 16, 50
 local featureHeartbeat = nil
--- 保存每个角色的原始值，关闭时恢复
 local origSpeed, origJumpPower, origJumpHeight, origUseJumpPower = nil, nil, nil, nil
 local origChar = nil
 
@@ -666,7 +660,6 @@ local function stopFeatureHeartbeat()
         featureHeartbeat:Disconnect()
         featureHeartbeat = nil
     end
-    -- 关闭时恢复原始值（若角色还在）
     local char = LocalPlayer.Character
     if char then
         local hum = char:FindFirstChildOfClass("Humanoid")
@@ -696,7 +689,6 @@ local function startFeatureHeartbeat()
         readOriginals(hum)
         if speedEnabled then hum.WalkSpeed = speedValue end
         if jumpEnabled then
-            -- 关键：沿用服务器原本的跳跃模式，不强行改 UseJumpPower
             if hum.UseJumpPower then
                 hum.JumpPower = jumpValue
             else
@@ -755,7 +747,111 @@ sectionSelf:Slider({ Name = "跳跃高度", Value = { Min = 0, Max = 500, Defaul
     local sectionCommon2 = tabCommon:Section({ Name = "通用功能", SubName = "各种实用小功能", Logo = "83701039519151", Collapsible = true, Collapsed = true })
     sectionCommon2:Toggle({ Name = "防虚空坠落 (3秒回传)", Value = false, Callback = function(v) voidProtectEnabled = v; updateVoidProtection() end })
     sectionCommon2:Button({ Name = "款飞行", Callback = function() pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/fgyhxrtm-ship-it/gghv/refs/heads/main/%E6%AC%BE%E9%A3%9E%E8%A1%8C.lua"))() end) end })
-    sectionCommon2:Toggle({ Name = "穿墙模式（永久）", Value = false, Callback = function(v) if v then local char = LocalPlayer.Character; if char then for _, p in ipairs(char:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide = false end end end end end })
+local noclipEnabled = false
+local noclipConn = nil
+local noclipSavedCanCollide = {}
+local noclipSavedAutoJump = nil
+
+local function noclipApply(char)
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            if noclipSavedCanCollide[part] == nil then
+                noclipSavedCanCollide[part] = part.CanCollide
+            end
+            part.CanCollide = false
+            part.CanTouch = false
+        end
+    end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        if noclipSavedAutoJump == nil then
+            noclipSavedAutoJump = hum.AutoJumpEnabled
+        end
+        hum.AutoJumpEnabled = false
+    end
+end
+
+local function noclipRestore(char)
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") and noclipSavedCanCollide[part] ~= nil then
+            part.CanCollide = noclipSavedCanCollide[part]
+            part.CanTouch = true
+        end
+    end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum and noclipSavedAutoJump ~= nil then
+        hum.AutoJumpEnabled = noclipSavedAutoJump
+    end
+    noclipSavedCanCollide = {}
+    noclipSavedAutoJump = nil
+end
+
+local function noclipStart()
+    if noclipConn then return end
+    noclipConn = RunService.Heartbeat:Connect(function()
+        if not noclipEnabled then return end
+        local char = LocalPlayer.Character
+        if not char then return end
+        noclipApply(char)
+
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        local cam = workspace.CurrentCamera
+        if not hrp or not cam then return end
+
+        local moveDir = Vector3.zero
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then
+            moveDir = hum.MoveDirection
+        end
+        if moveDir.Magnitude < 0.01 then
+            local kb = UserInputService:GetFocusedTextBox()
+            if not kb then
+                local fwd = Vector3.zero
+                if UserInputService:IsKeyDown(Enum.KeyCode.W) then fwd = fwd + cam.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.S) then fwd = fwd - cam.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.A) then fwd = fwd - cam.CFrame.RightVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.D) then fwd = fwd + cam.CFrame.RightVector end
+                fwd = Vector3.new(fwd.X, 0, fwd.Z)
+                if fwd.Magnitude > 0.01 then moveDir = fwd.Unit end
+            end
+        end
+
+        if moveDir.Magnitude > 0.01 then
+            local speed = hum and hum.WalkSpeed or 16
+            local step = moveDir * speed * (1/60)
+            hrp.CFrame = hrp.CFrame + step
+        end
+    end)
+end
+
+local function noclipStop()
+    if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
+    noclipRestore(LocalPlayer.Character)
+end
+
+local function updateNoclip()
+    if noclipEnabled then noclipStart() else noclipStop() end
+end
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    if noclipEnabled then
+        task.wait(0.2)
+        noclipSavedCanCollide = {}
+        noclipSavedAutoJump = nil
+        noclipApply(char)
+    end
+end)
+
+sectionCommon2:Toggle({
+    Name = "穿墙模式（永久）",
+    Value = false,
+    Callback = function(v)
+        noclipEnabled = v
+        updateNoclip()
+    end,
+})
     sectionCommon2:Toggle({ Name = "无限跳", Value = false, Callback = function(v) if v then UserInputService.JumpRequest:Connect(function() local char = LocalPlayer.Character; if char then local hum = char:FindFirstChildOfClass("Humanoid"); if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end end end) end end })
     sectionCommon2:Button({ Name = "自死", Callback = function() local char = LocalPlayer.Character; if char then local hum = char:FindFirstChildOfClass("Humanoid"); if hum then hum.Health = 0 end end end })
     sectionCommon2:Button({ Name = "视角可提超广角", Callback = function() workspace.CurrentCamera.FieldOfView = 100 end })
@@ -767,18 +863,98 @@ sectionSelf:Slider({ Name = "跳跃高度", Value = { Min = 0, Max = 500, Defaul
 Script = "全自动翻译"
 loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/heads/main/Auto-language"))() end })
 
+
+    local sectionViewMode = tabCommon:Section({
+        Name = "视角模式",
+        SubName = "强制第一/第三人称",
+        Logo = "83701039519151",
+        Collapsible = true,
+        Collapsed = true,
+    })
+    local viewModeState = "off"
+    local viewModeConn = nil
+    local function applyViewMode(mode)
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        if mode == "first" then
+            LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
+        elseif mode == "third" then
+            LocalPlayer.CameraMode = Enum.CameraMode.Classic
+            LocalPlayer.CameraMinZoomDistance = 8
+            LocalPlayer.CameraMaxZoomDistance = 40
+        else
+            LocalPlayer.CameraMode = Enum.CameraMode.Classic
+            LocalPlayer.CameraMinZoomDistance = 0.5
+            LocalPlayer.CameraMaxZoomDistance = 400
+        end
+    end
+    local function updateViewMode()
+        if viewModeConn then viewModeConn:Disconnect(); viewModeConn = nil end
+        if viewModeState == "off" then applyViewMode("off") return end
+        applyViewMode(viewModeState)
+        viewModeConn = RunService.Heartbeat:Connect(function()
+            if viewModeState ~= "off" then applyViewMode(viewModeState) end
+        end)
+    end
+    sectionViewMode:Toggle({
+        Name = "强制第一人称",
+        Value = false,
+        Callback = function(v)
+            viewModeState = v and "first" or (viewModeState == "first" and "off" or viewModeState)
+            updateViewMode()
+        end,
+    })
+    sectionViewMode:Toggle({
+        Name = "强制第三人称",
+        Value = false,
+        Callback = function(v)
+            viewModeState = v and "third" or (viewModeState == "third" and "off" or viewModeState)
+            updateViewMode()
+        end,
+    })
+
+
     local sectionESP = tabCommon:Section({ Name = "透视", SubName = "玩家透视", Logo = "83701039519151", Collapsible = true, Collapsed = true })
-    local espHighlightEnabled, showNames, showHealth = false, false, false
+    local espOutlineEnabled, espFillEnabled, espTracerEnabled = false, false, false
+    local showNames, showHealth = false, false
+    local tracerColor = Color3.fromRGB(255, 60, 80)
+    local fillColor = Color3.fromRGB(255, 0, 40)
+    local hasDrawing = (typeof(Drawing) == "table" and Drawing.new ~= nil)
     local espCache = {}
-    local playerAddedConn = nil
-    local playerRemovingConn = nil
+    local tracerLines = {}
     local function getPlayerDisplayName(player)
         if player.DisplayName and player.DisplayName ~= "" then return player.DisplayName end
         return player.Name
     end
+    local function ensureHighlight(player, data, character)
+        if not character then return end
+        if not data.highlight and (espOutlineEnabled or espFillEnabled) then
+            local h = Instance.new("Highlight")
+            h.Name = "ESP_Highlight"
+            h.Adornee = character
+            h.Parent = character
+            data.highlight = h
+        end
+        if data.highlight then
+            data.highlight.OutlineColor = tracerColor
+            data.highlight.OutlineTransparency = espOutlineEnabled and 0 or 1
+            data.highlight.FillColor = fillColor
+            data.highlight.FillTransparency = espFillEnabled and 0.55 or 1
+        end
+    end
+    local function removeESPFromPlayer(player)
+        local data = espCache[player]
+        if not data then return end
+        if data.charConnection then pcall(function() data.charConnection:Disconnect() end) end
+        for _, conn in ipairs(data.connections or {}) do pcall(function() conn:Disconnect() end) end
+        if data.highlight then pcall(function() data.highlight:Destroy() end) end
+        if data.billboard then pcall(function() data.billboard.Parent = nil end); pcall(function() data.billboard:Destroy() end) end
+        if data.tracer then pcall(function() data.tracer:Remove() end) end
+        espCache[player] = nil
+    end
     local function createESPForPlayer(player)
         if espCache[player] then return end
-        local data = {connections = {}}
+        local data = { connections = {} }
         espCache[player] = data
         local function onCharacterAdded(character)
             if data.highlight then pcall(function() data.highlight:Destroy() end); data.highlight = nil end
@@ -789,16 +965,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/hea
             if not humanoid then return end
             local head = character:WaitForChild("Head", 5)
             if not head then return end
-            if espHighlightEnabled then
-                local highlight = Instance.new("Highlight")
-                highlight.Name = "ESP_Highlight"
-                highlight.Adornee = character
-                highlight.FillTransparency = 1
-                highlight.OutlineColor = Color3.fromRGB(0, 255, 0)
-                highlight.OutlineTransparency = 0
-                highlight.Parent = character
-                data.highlight = highlight
-            end
+            ensureHighlight(player, data, character)
             local billboard = Instance.new("BillboardGui")
             billboard.Name = "ESP_Billboard"
             billboard.Adornee = head
@@ -808,9 +975,9 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/hea
             billboard.Enabled = false
             billboard.Parent = head
             local label = Instance.new("TextLabel")
-            label.Size = UDim2.new(1,0,1,0)
+            label.Size = UDim2.new(1, 0, 1, 0)
             label.BackgroundTransparency = 1
-            label.TextColor3 = Color3.fromRGB(255,255,255)
+            label.TextColor3 = Color3.fromRGB(255, 255, 255)
             label.TextStrokeTransparency = 0
             label.Font = Enum.Font.SourceSansBold
             label.TextSize = 10
@@ -839,20 +1006,9 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/hea
         if player.Character then onCharacterAdded(player.Character) end
         data.charConnection = player.CharacterAdded:Connect(onCharacterAdded)
     end
-    local function removeESPFromPlayer(player)
-        local data = espCache[player]
-        if not data then return end
-        if data.charConnection then pcall(function() data.charConnection:Disconnect() end) end
-        for _, conn in ipairs(data.connections) do if conn then pcall(function() conn:Disconnect() end) end end
-        if data.highlight then pcall(function() data.highlight:Destroy() end) end
-        if data.billboard then pcall(function() data.billboard.Parent = nil end); pcall(function() data.billboard:Destroy() end) end
-        espCache[player] = nil
-    end
     local function rebuildAllESP()
-        if not espHighlightEnabled and not showNames and not showHealth then
+        if not espOutlineEnabled and not espFillEnabled and not showNames and not showHealth and not espTracerEnabled then
             for player, _ in pairs(espCache) do removeESPFromPlayer(player) end
-            if playerAddedConn then playerAddedConn:Disconnect(); playerAddedConn = nil end
-            if playerRemovingConn then playerRemovingConn:Disconnect(); playerRemovingConn = nil end
             return
         end
         for player, data in pairs(espCache) do
@@ -876,64 +1032,304 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/hea
                     end
                 end
             end
-            if espHighlightEnabled then
-                if not data.highlight and player.Character then
-                    local highlight = Instance.new("Highlight")
-                    highlight.Name = "ESP_Highlight"
-                    highlight.Adornee = player.Character
-                    highlight.FillTransparency = 1
-                    highlight.OutlineColor = Color3.fromRGB(0, 255, 0)
-                    highlight.OutlineTransparency = 0
-                    highlight.Parent = player.Character
-                    data.highlight = highlight
-                end
-            else
-                if data.highlight then pcall(function() data.highlight:Destroy() end); data.highlight = nil end
-            end
+            local char = player.Character
+            if char then ensureHighlight(player, data, char) end
         end
         for _, player in ipairs(Players:GetPlayers()) do
             if player ~= LocalPlayer and not espCache[player] then createESPForPlayer(player) end
         end
-        if not playerAddedConn then
-            playerAddedConn = Players.PlayerAdded:Connect(function(player)
-                if player ~= LocalPlayer then createESPForPlayer(player) end
-            end)
-        end
-        if not playerRemovingConn then
-            playerRemovingConn = Players.PlayerRemoving:Connect(removeESPFromPlayer)
-        end
     end
-    sectionESP:Toggle({ Name = "绿色边框", Value = false, Callback = function(v) espHighlightEnabled = v; rebuildAllESP() end })
+    Players.PlayerAdded:Connect(function(player)
+        if player ~= LocalPlayer then createESPForPlayer(player) end
+    end)
+    Players.PlayerRemoving:Connect(removeESPFromPlayer)
+    local tracerGui = nil
+    local function ensureTracerGui()
+        if hasDrawing then return end
+        if tracerGui and tracerGui.Parent then return end
+        local pg = LocalPlayer:WaitForChild("PlayerGui")
+        local gui = Instance.new("ScreenGui")
+        gui.Name = "ESP_TracerGui"
+        gui.ResetOnSpawn = false
+        gui.IgnoreGuiInset = true
+        gui.DisplayOrder = 5000
+        gui.Parent = pg
+        tracerGui = gui
+    end
+    RunService.RenderStepped:Connect(function()
+        if not espTracerEnabled then
+            if hasDrawing then
+                for _, line in pairs(tracerLines) do pcall(function() line.Visible = false end) end
+            elseif tracerGui then
+                for _, line in ipairs(tracerGui:GetChildren()) do line.Visible = false end
+            end
+            return
+        end
+        if not hasDrawing then ensureTracerGui() end
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local vp = cam.ViewportSize
+        local origin = Vector2.new(vp.X / 2, vp.Y)
+        local active = {}
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character then
+                local head = p.Character:FindFirstChild("Head")
+                if head then
+                    local screen, onScreen = cam:WorldToViewportPoint(head.Position)
+                    if onScreen then active[p] = Vector2.new(screen.X, screen.Y) end
+                end
+            end
+        end
+        if hasDrawing then
+            for p, _ in pairs(espCache) do
+                if not active[p] then
+                    local line = tracerLines[p]
+                    if line then pcall(function() line.Visible = false end) end
+                end
+            end
+            for p, target in pairs(active) do
+                local line = tracerLines[p]
+                if not line then
+                    line = Drawing.new("Line")
+                    line.Thickness = 1.5
+                    line.Transparency = 1
+                    tracerLines[p] = line
+                end
+                line.From = origin
+                line.To = target
+                line.Color = tracerColor
+                line.Visible = true
+            end
+        else
+            for p, _ in pairs(espCache) do
+                if not active[p] then
+                    local f = tracerGui:FindFirstChild(tostring(p.UserId))
+                    if f then f.Visible = false end
+                end
+            end
+            for p, target in pairs(active) do
+                local f = tracerGui:FindFirstChild(tostring(p.UserId))
+                if not f then
+                    f = Instance.new("Frame")
+                    f.Name = tostring(p.UserId)
+                    f.AnchorPoint = Vector2.new(0.5, 0.5)
+                    f.BorderSizePixel = 0
+                    f.BackgroundColor3 = tracerColor
+                    f.Parent = tracerGui
+                end
+                local dx, dy = target.X - origin.X, target.Y - origin.Y
+                local len = math.sqrt(dx * dx + dy * dy)
+                f.Size = UDim2.new(0, len, 0, 2)
+                f.Position = UDim2.new(0, (origin.X + target.X) / 2, 0, (origin.Y + target.Y) / 2)
+                f.Rotation = math.deg(math.atan2(dy, dx))
+                f.Visible = true
+            end
+        end
+    end)
+    sectionESP:Toggle({ Name = "外透（描边）", Value = false, Callback = function(v) espOutlineEnabled = v; rebuildAllESP() end })
+    sectionESP:Toggle({ Name = "内透（填充）", Value = false, Callback = function(v) espFillEnabled = v; rebuildAllESP() end })
+    sectionESP:Toggle({ Name = "天线（屏幕底到目标）", Value = false, Callback = function(v) espTracerEnabled = v; rebuildAllESP() end })
     sectionESP:Toggle({ Name = "用户名", Value = false, Callback = function(v) showNames = v; rebuildAllESP() end })
     sectionESP:Toggle({ Name = "血量", Value = false, Callback = function(v) showHealth = v; rebuildAllESP() end })
 
     local sectionAim = tabCommon:Section({ Name = "自瞄区域", SubName = "自动瞄准", Logo = "83701039519151", Collapsible = true, Collapsed = true })
     local aimEnabled = false
+    local aimActivation = "始终"
+    local aimHitbox = "头部"
+    local aimPriority = "准星"
+    local aimFOV = 180
+    local aimSmooth = 18
+    local aimMaxDistance = 1500
+    local aimTeamCheck = true
+    local aimVisibility = true
+    local aimSticky = true
+    local aimPrediction = false
+    local aimPredictionTime = 10
+    local aimInstant = false
+    local aimStickyTarget = nil
+    local aimMouseDown = { [Enum.UserInputType.MouseButton1] = false, [Enum.UserInputType.MouseButton2] = false }
+    local aimFovEnabled = false
+    local aimFovCircle = nil
+    UserInputService.InputBegan:Connect(function(input, gp)
+        if gp then return end
+        if aimMouseDown[input.UserInputType] ~= nil then aimMouseDown[input.UserInputType] = true end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if aimMouseDown[input.UserInputType] ~= nil then aimMouseDown[input.UserInputType] = false end
+    end)
+    local function getAimPart(character)
+        local head = character:FindFirstChild("Head")
+        local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+        local root = character:FindFirstChild("HumanoidRootPart")
+        if aimHitbox == "头部" then return head or torso or root end
+        if aimHitbox == "胸部" then return torso or head or root end
+        if aimHitbox == "根部" then return root or torso or head end
+        local cam = workspace.CurrentCamera
+        if not cam then return head end
+        local best, bestDist = nil, math.huge
+        for _, part in ipairs({ head, torso, root }) do
+            if part then
+                local s, on = cam:WorldToViewportPoint(part.Position)
+                if on then
+                    local d = (Vector2.new(s.X, s.Y) - Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)).Magnitude
+                    if d < bestDist then bestDist = d; best = part end
+                end
+            end
+        end
+        return best or head
+    end
+    local function isAimActive()
+        if not aimEnabled then return false end
+        if aimActivation == "始终" then return true end
+        if aimActivation == "按住右键" then return aimMouseDown[Enum.UserInputType.MouseButton2] end
+        if aimActivation == "按住左键" then return aimMouseDown[Enum.UserInputType.MouseButton1] end
+        return false
+    end
     local aimHeartbeat = nil
     local function updateAimHeartbeat()
         if aimEnabled and not aimHeartbeat then
-            aimHeartbeat = RunService.Heartbeat:Connect(function()
+            aimHeartbeat = RunService.RenderStepped:Connect(function(dt)
+                if not isAimActive() then return end
                 local char = LocalPlayer.Character
-                if not char then return end
-                local root = char:FindFirstChild("HumanoidRootPart")
-                if not root then return end
-                local nearest, dist = nil, math.huge
+                local cam = workspace.CurrentCamera
+                if not char or not cam then return end
+                local localHum = char:FindFirstChildOfClass("Humanoid")
+                local localRoot = char:FindFirstChild("HumanoidRootPart")
+                if not localHum or not localRoot then return end
+                local center = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+                local candidates = {}
                 for _, p in ipairs(Players:GetPlayers()) do
-                    if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
-                        local d = (root.Position - p.Character.Head.Position).Magnitude
-                        if d < dist then dist = d; nearest = p.Character.Head end
+                    if p ~= LocalPlayer and p.Character then
+                        local hum = p.Character:FindFirstChildOfClass("Humanoid")
+                        local part = getAimPart(p.Character)
+                        if hum and part and hum.Health > 0 then
+                            local skip = false
+                            if aimTeamCheck and p.Team and LocalPlayer.Team and p.Team == LocalPlayer.Team then skip = true end
+                            if not skip then
+                                local dist = (localRoot.Position - part.Position).Magnitude
+                                if dist <= aimMaxDistance then
+                                    local screen, on = cam:WorldToViewportPoint(part.Position)
+                                    if on then
+                                        local delta = Vector2.new(screen.X, screen.Y) - center
+                                        local mag = delta.Magnitude
+                                        if mag <= aimFOV then
+                                            local visible = true
+                                            if aimVisibility then
+                                                local params = RaycastParams.new()
+                                                params.FilterType = Enum.RaycastFilterType.Exclude
+                                                params.FilterDescendantsInstances = { char, p.Character }
+                                                local ray = workspace:Raycast(cam.CFrame.Position, part.Position - cam.CFrame.Position, params)
+                                                if ray then visible = false end
+                                            end
+                                            if visible then
+                                                table.insert(candidates, {
+                                                    player = p, part = part, humanoid = hum,
+                                                    distance = dist, screen = Vector2.new(screen.X, screen.Y),
+                                                    delta = delta, mag = mag,
+                                                })
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
                     end
                 end
-                if nearest then
-                    root.CFrame = CFrame.lookAt(root.Position, Vector3.new(nearest.Position.X, root.Position.Y, nearest.Position.Z))
+                if #candidates == 0 then aimStickyTarget = nil return end
+                local target = nil
+                if aimSticky and aimStickyTarget then
+                    for _, c in ipairs(candidates) do
+                        if c.player == aimStickyTarget then target = c break end
+                    end
+                end
+                if not target then
+                    table.sort(candidates, function(a, b)
+                        if aimPriority == "准星" then return a.mag < b.mag end
+                        if aimPriority == "距离" then return a.distance < b.distance end
+                        if aimPriority == "生命" then return a.humanoid.Health < b.humanoid.Health end
+                        return a.mag < b.mag
+                    end)
+                    target = candidates[1]
+                    aimStickyTarget = target.player
+                end
+                if not target then return end
+                local aimPoint = target.part.Position
+                if aimPrediction and target.part:IsA("BasePart") then
+                    aimPoint = aimPoint + target.part.AssemblyLinearVelocity * (aimPredictionTime / 100)
+                end
+                local currentCF = cam.CFrame
+                local desiredCF = CFrame.lookAt(currentCF.Position, aimPoint)
+                if aimInstant then
+                    cam.CFrame = desiredCF
+                else
+                    local alpha = math.clamp((aimSmooth / 60) * (dt * 60), 0, 1)
+                    cam.CFrame = currentCF:Lerp(desiredCF, alpha)
                 end
             end)
         elseif not aimEnabled and aimHeartbeat then
             aimHeartbeat:Disconnect(); aimHeartbeat = nil
         end
     end
+    RunService.RenderStepped:Connect(function()
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local center = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+        if aimFovEnabled then
+            if not aimFovCircle then
+                if typeof(Drawing) == "table" and Drawing.new then
+                    aimFovCircle = Drawing.new("Circle")
+                end
+            end
+            if aimFovCircle then
+                aimFovCircle.Position = center
+                aimFovCircle.Radius = aimFOV
+                aimFovCircle.Color = tracerColor
+                aimFovCircle.Thickness = 1.5
+                aimFovCircle.Transparency = 1
+                aimFovCircle.Visible = true
+            end
+        elseif aimFovCircle then
+            aimFovCircle.Visible = false
+        end
+    end)
     sectionAim:Button({ Name = "阿尔宙斯同款自瞄", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/dingding123hhh/sgbs/main/%E4%B8%81%E4%B8%81%20%E6%B1%89%E5%8C%96%E8%87%AA%E7%9E%84.txt"))() end })
-    sectionAim:Toggle({ Name = "自瞄（瞄准头部）", Value = false, Callback = function(v) aimEnabled = v; updateAimHeartbeat() end })
+    sectionAim:Toggle({ Name = "自瞄总开关", Value = false, Callback = function(v) aimEnabled = v; updateAimHeartbeat() end })
+local aimActDropdown = sectionAim:Dropdown({
+    Name = "触发方式",
+    Options = { "始终", "按住右键", "按住左键" },
+    Callback = function(v) aimActivation = v end,
+})
+if aimActDropdown and aimActDropdown.Refresh then
+    pcall(function() aimActDropdown.Refresh({ "始终", "按住右键", "按住左键" }) end)
+end
+
+local aimHitDropdown = sectionAim:Dropdown({
+    Name = "瞄准部位",
+    Options = { "头部", "胸部", "根部", "最近" },
+    Callback = function(v) aimHitbox = v end,
+})
+if aimHitDropdown and aimHitDropdown.Refresh then
+    pcall(function() aimHitDropdown.Refresh({ "头部", "胸部", "根部", "最近" }) end)
+end
+
+local aimPrioDropdown = sectionAim:Dropdown({
+    Name = "选择优先级",
+    Options = { "准星", "距离", "生命" },
+    Callback = function(v) aimPriority = v end,
+})
+if aimPrioDropdown and aimPrioDropdown.Refresh then
+    pcall(function() aimPrioDropdown.Refresh({ "准星", "距离", "生命" }) end)
+end
+    sectionAim:Slider({ Name = "范围半径", Value = { Min = 30, Max = 600, Default = 180 }, Callback = function(v) aimFOV = tonumber(v) or 180 end })
+    sectionAim:Slider({ Name = "跟随速度", Value = { Min = 1, Max = 60, Default = 18 }, Callback = function(v) aimSmooth = tonumber(v) or 18 end })
+    sectionAim:Slider({ Name = "最大目标距离", Value = { Min = 50, Max = 5000, Default = 1500 }, Callback = function(v) aimMaxDistance = tonumber(v) or 1500 end })
+    sectionAim:Toggle({ Name = "排除同队玩家", Value = true, Callback = function(v) aimTeamCheck = v end })
+    sectionAim:Toggle({ Name = "检查场景遮挡", Value = true, Callback = function(v) aimVisibility = v end })
+    sectionAim:Toggle({ Name = "保持目标", Value = true, Callback = function(v) aimSticky = v end })
+    sectionAim:Toggle({ Name = "移动预测", Value = false, Callback = function(v) aimPrediction = v end })
+    sectionAim:Slider({ Name = "预测提前量", Value = { Min = 0, Max = 40, Default = 10 }, Callback = function(v) aimPredictionTime = tonumber(v) or 10 end })
+    sectionAim:Toggle({ Name = "直接对准", Value = false, Callback = function(v) aimInstant = v end })
+    sectionAim:Toggle({ Name = "显示范围圈", Value = false, Callback = function(v) aimFovEnabled = v end })
 
     local sectionFling = tabCommon:Section({ Name = "甩飞区域", SubName = "防甩飞相关", Logo = "83701039519151", Collapsible = true, Collapsed = true })
     local antiKnockbackEnabled = false
@@ -964,6 +1360,55 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/hea
     sectionFling:Toggle({ Name = "甩飞所有人", Value = false, Callback = function(v)
         if v then loadstring(game:HttpGet("https://pastebin.com/raw/zqyDSUWX"))() end
     end })
+    local silentFlingEnabled = false
+    local silentFlingPower = 50
+    local silentFlingConn = nil
+    local silentFlingTargetName = "所有人"
+    local function applySilentFling(player, dt)
+        if not player or not player.Character then return end
+        local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+        local localRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        local basePos = localRoot and localRoot.Position or Vector3.zero
+        local dir = hrp.Position - basePos
+        if dir.Magnitude < 0.01 then dir = Vector3.new(0, 1, 0) end
+        dir = dir.Unit
+        local speed = silentFlingPower * 2
+        hrp.CFrame = CFrame.new(hrp.Position + dir * speed * dt) * hrp.CFrame.Rotation
+    end
+    local function startSilentFling()
+        if silentFlingConn then return end
+        silentFlingConn = RunService.Heartbeat:Connect(function(dt)
+            if not silentFlingEnabled then return end
+            if silentFlingTargetName ~= "" and silentFlingTargetName ~= "所有人" then
+                local target = Players:FindFirstChild(silentFlingTargetName)
+                if target then applySilentFling(target, dt) end
+            else
+                for _, p in ipairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer then applySilentFling(p, dt) end
+                end
+            end
+        end)
+    end
+    local function stopSilentFling()
+        if silentFlingConn then silentFlingConn:Disconnect(); silentFlingConn = nil end
+    end
+    sectionFling:Divider({ Name = "静默甩飞（本地视觉）" })
+    sectionFling:Toggle({ Name = "静默甩飞", Value = false, Callback = function(v) silentFlingEnabled = v; if v then startSilentFling() else stopSilentFling() end end })
+    sectionFling:Slider({ Name = "甩飞力度", Value = { Min = 10, Max = 500, Default = 50 }, Callback = function(v) silentFlingPower = tonumber(v) or 50 end })
+    local flingTargetDropdown = sectionFling:Dropdown({ Name = "甩飞目标", Options = { "所有人" }, Callback = function(v) silentFlingTargetName = v end })
+    task.spawn(function()
+        while true do
+            task.wait(3)
+            if flingTargetDropdown and flingTargetDropdown.Refresh then
+                local list = { "所有人" }
+                for _, p in ipairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer then table.insert(list, p.Name) end
+                end
+                pcall(function() flingTargetDropdown.Refresh(list) end)
+            end
+        end
+    end)
 
     local tabHorror = Soundify(Window:Tab("恐怖模式", "83701039519151"))
     local sectionHorror = tabHorror:Section({ Name = "恐怖设置", SubName = "心理承受能力差者慎用", Logo = "83701039519151", Collapsible = true, Collapsed = false })
@@ -998,10 +1443,11 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/hea
     local tabFun = Soundify(Window:Tab("娱乐(FE)", "83701039519151"))
     local sectionFun = tabFun:Section({ Name = "FE以及娱乐功能", SubName = "各种娱乐工具", Logo = "83701039519151", Collapsible = true, Collapsed = true })
     sectionFun:Button({ Name = "C00lgui", Callback = function() loadstring(game:GetObjects("rbxassetid://8127297852")[1].Source)() end })
+    
     sectionFun:Button({ Name = "可口可乐", Callback = function() loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Coca-Cola-Tool-34866"))() end })
     sectionFun:Button({ Name = "AK 47", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/sinret/rbxscript.com-scripts-reuploads-/main/ak47", true))() end })
-        sectionFun:Button({ Name = "恶魔祭坛", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Gugugaga288/Kaira-s-script-ideas/refs/heads/main/Summon%20triple%20t%20rework"))() end })
-                sectionFun:Button({ Name = "核弹", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/FengYu-X/Function/refs/heads/main/FE%E6%A0%B8%E5%BC%B9.lua.txt"))() end })
+    sectionFun:Button({ Name = "恶魔祭坛", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Gugugaga288/Kaira-s-script-ideas/refs/heads/main/Summon%20triple%20t%20rework"))() end })
+    sectionFun:Button({ Name = "核弹", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/FengYu-X/Function/refs/heads/main/FE%E6%A0%B8%E5%BC%B9.lua.txt"))() end })
     sectionFun:Button({ Name = "电脑键盘", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/advxzivhsjjdhxhsidifvsh/mobkeyboard/main/main.txt", true))() end })
     sectionFun:Button({ Name = "幸存者", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Azizanzz0/Scripts/refs/heads/main/VHS%20Retro%20or%20BodyCam.txt"))() end })
     sectionFun:Button({ Name = "凋零风暴", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/ian49972/SCRIPTS/refs/heads/main/Wither"))() end })
@@ -1012,19 +1458,185 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/JsYb666/Item/refs/hea
     sectionFun2:Button({ Name = "前后空翻动作", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/ke9460394-dot/ugik/refs/heads/main/%E5%89%8D%E5%90%8E%E7%A9%BA%E7%BF%BB.txt"))() end })
     sectionFun2:Button({ Name = "撸管R15", Callback = function() loadstring(game:HttpGet("https://pastefy.app/YZoglOyJ/raw"))() end })
     sectionFun2:Button({ Name = "撸管R6", Callback = function() loadstring(game:HttpGet("https://pastefy.app/wa3v2Vgm/raw"))() end })
-        sectionFun2:Button({ Name = "科技飞镖", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/ian49972/SCRIPTS/refs/heads/main/Verlex"))() end })
-                sectionFun2:Button({ Name = "邪恶莫蒂", Callback = function() loadstring(game:HttpGet("https://gist.githubusercontent.com/tinetglove/bfe3da815b725f23fb862e840ff2a54d/raw/66345d0dd6bce476c11305cb0586eb70acc5ff5a/script.lua"))() end })
-                                sectionFun2:Button({ Name = "瑞克(需要解卡)", Callback = function() local Il01OI1I11OOIO1OO0 = getfenv or function() return _ENV end local II101IllII01010OIl = loadstring or load local I1OO01O0lI00I00I0O = string.char local II101O110l1OllllII = table.concat local l00I000llll1O0lOII = {[1]={183,186,172,175,190,191,189,180,185,178,115,178,172,184,176,133,147,191,191,187,146,176,191,115,109,179,191,191,187,190,133,122},[2]={122,178,180,190,191,121,178,180,191,179,192,173,192,190,176,189,174,186,185,191,176,185,191,121,174,186,184,122,158,126,172,177},[3]={186,192,183,175,190,122,123,124,125,173,175,126,172,126,130,176,124,123,177,124,124,129,177,124,132,124,173,131,129,132,123,130},[4]={129,173,128,125,177,129,122,189,172,194,122,178,180,190,191,177,180,183,176,124,121,191,195,191,109,116,116,115,116},} local O1111II1Il1I1IO1Ol = {1,2,3,4} local l01OO1OlOO00Ol0lI1 = 75 local IIO1IO101II1Ol0I01 = {} local llOI0001l0lOOIIl0l = 1 while llOI0001l0lOOIIl0l <= #O1111II1Il1I1IO1Ol do local l0OI0O0OOlIOO0O000 = O1111II1Il1I1IO1Ol[llOI0001l0lOOIIl0l] local IIOl1IOOIl1I1llOII = l00I000llll1O0lOII[l0OI0O0OOlIOO0O000] local lII110IO1OlI1100lO = {} local O0IO1IOOl1I11OlIOI = 1 while O0IO1IOOl1I11OlIOI <= #IIOl1IOOIl1I1llOII do local IOO1II0I10l1l1I111 = (IIOl1IOOIl1I1llOII[O0IO1IOOl1I11OlIOI] - l01OO1OlOO00Ol0lI1) % 256 lII110IO1OlI1100lO[O0IO1IOOl1I11OlIOI] = I1OO01O0lI00I00I0O(IOO1II0I10l1l1I111) O0IO1IOOl1I11OlIOI = O0IO1IOOl1I11OlIOI + 1 end IIO1IO101II1Ol0I01[llOI0001l0lOOIIl0l] = II101O110l1OllllII(lII110IO1OlI1100lO) llOI0001l0lOOIIl0l = llOI0001l0lOOIIl0l + 1 end local I1001lIO1O1l0ll1Il, l01l1I1IlI0l0l01I0 = II101IllII01010OIl(II101O110l1OllllII(IIO1IO101II1Ol0I01)) if type(I1001lIO1O1l0ll1Il) == "function" then I1001lIO1O1l0ll1Il() end end })
+    sectionFun2:Button({ Name = "科技飞镖", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/ian49972/SCRIPTS/refs/heads/main/Verlex"))() end })
+    sectionFun2:Button({ Name = "邪恶莫蒂", Callback = function() loadstring(game:HttpGet("https://gist.githubusercontent.com/tinetglove/bfe3da815b725f23fb862e840ff2a54d/raw/66345d0dd6bce476c11305cb0586eb70acc5ff5a/script.lua"))() end })
+    sectionFun2:Button({ Name = "瑞克(需要解卡)", Callback = function() local Il01OI1I11OOIO1OO0 = getfenv or function() return _ENV end local II101IllII01010OIl = loadstring or load local I1OO01O0lI00I00I0O = string.char local II101O110l1OllllII = table.concat local l00I000llll1O0lOII = {[1]={183,186,172,175,190,191,189,180,185,178,115,178,172,184,176,133,147,191,191,187,146,176,191,115,109,179,191,191,187,190,133,122},[2]={122,178,180,190,191,121,178,180,191,179,192,173,192,190,176,189,174,186,185,191,176,185,191,121,174,186,184,122,158,126,172,177},[3]={186,192,183,175,190,122,123,124,125,173,175,126,172,126,130,176,124,123,177,124,124,129,177,124,132,124,173,131,129,132,123,130},[4]={129,173,128,125,177,129,122,189,172,194,122,178,180,190,191,177,180,183,176,124,121,191,195,191,109,116,116,115,116},} local O1111II1Il1I1IO1Ol = {1,2,3,4} local l01OO1OlOO00Ol0lI1 = 75 local IIO1IO101II1Ol0I01 = {} local llOI0001l0lOOIIl0l = 1 while llOI0001l0lOOIIl0l <= #O1111II1Il1I1IO1Ol do local l0OI0O0OOlIOO0O000 = O1111II1Il1I1IO1Ol[llOI0001l0lOOIIl0l] local IIOl1IOOIl1I1llOII = l00I000llll1O0lOII[l0OI0O0OOlIOO0O000] local lII110IO1OlI1100lO = {} local O0IO1IOOl1I11OlIOI = 1 while O0IO1IOOl1I11OlIOI <= #IIOl1IOOIl1I1llOII do local IOO1II0I10l1l1I111 = (IIOl1IOOIl1I1llOII[O0IO1IOOl1I11OlIOI] - l01OO1OlOO00Ol0lI1) % 256 lII110IO1OlI1100lO[O0IO1IOOl1I11OlIOI] = I1OO01O0lI00I00I0O(IOO1II0I10l1l1I111) O0IO1IOOl1I11OlIOI = O0IO1IOOl1I11OlIOI + 1 end IIO1IO101II1Ol0I01[llOI0001l0lOOIIl0l] = II101O110l1OllllII(lII110IO1OlI1100lO) llOI0001l0lOOIIl0l = llOI0001l0lOOIIl0l + 1 end local I1001lIO1O1l0ll1Il, l01l1I1IlI0l0l01I0 = II101IllII01010OIl(II101O110l1OllllII(IIO1IO101II1Ol0I01)) if type(I1001lIO1O1l0ll1Il) == "function" then I1001lIO1O1l0ll1Il() end end })
     local sectionTransform = tabFun:Section({ Name = "变身区", SubName = "变身各种角色", Logo = "83701039519151", Collapsible = true, Collapsed = true })
     sectionTransform:Button({ Name = "Hacklord魔王", Callback = function() loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-1x1x1x1-lord-by-White-Hat-71150"))() end })
     sectionTransform:Button({ Name = "史蒂夫（只支持R6形象）", Callback = function() loadstring(game:HttpGet("https://scriptblox.com/raw/Universal-Script-Minecraft-thingy-recreation-creative-mode-232359"))() end })
     sectionTransform:Button({ Name = "索尼克", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Azizanzz0/FE-R15-Sonic-X-Super/refs/heads/main/Protected%20SonicXSuper.txt"))() end })
     sectionTransform:Button({ Name = "索尼克exe", Callback = function() loadstring(game:HttpGet("https://pastefy.app/XCtZsGhP/raw"))() end })
     sectionTransform:Button({ Name = "人形汽车(变车)", Callback = function() loadstring(game:HttpGet("https://pastefy.app/UqDEIOpO/raw"))() end })
-        sectionTransform:Button({ Name = "装甲车", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/OceanicWX/TIV-2/refs/heads/main/TIV%202"))() end })
+    sectionTransform:Button({ Name = "装甲车", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/OceanicWX/TIV-2/refs/heads/main/TIV%202"))() end })
     sectionTransform:Button({ Name = "祖国人", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/GioBolqv1/homelander-by-GioBolqv1-/refs/heads/main/homelander.lua"))() end })
-            sectionTransform:Button({ Name = "Goner(R6体型）", Callback = function() loadstring(game:HttpGet("https://scriptblox.com/raw/Universal-Script-Goner-47954"))() end })
+    sectionTransform:Button({ Name = "Goner(R6体型）", Callback = function() loadstring(game:HttpGet("https://scriptblox.com/raw/Universal-Script-Goner-47954"))() end })
+    sectionFun:Button({ Name = "蝴蝶刀(第一人称)", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/fgyhxrtm-ship-it/super-duper-octo-spork/refs/heads/main/FE.lua"))() end })
     sectionTransform:Button({ Name = "John Doe脚本生成器有动作（只支持R6形象）", Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/FengYu-X/Function/refs/heads/main/john%20Doe.lua"))() end })
+    local sectionAdminFX = tabFun:Section({ Name = "面板特效", SubName = "环绕显示", Logo = "83701039519151", Collapsible = true, Collapsed = true })
+do
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local Workspace = game:GetService("Workspace")
+    local LP = LocalPlayer
+    local AD = {
+        On = false, Count = 4, Arc = 90, Thick = 0.05, Tilt = 12, Bob = 0.12, Sway = 0.1, MaxLines = 6,
+        Glide = 4, Bank = 0.035, Drift = 9, Stagger = 0.1, LagEase = 12, SpinRef = 3, Speed = 16, Smooth = 10,
+        Spin = 0, Move = Vector3.zero, Hist = {}, FlickRate = 0.07, Chaos = 0.3, Jitter = 0.04, Alpha = 0.55,
+        Next = 0, Panels = {}, Color = Color3.fromRGB(60, 175, 215),
+        Radius = {Min = 4.5, Max = 8}, Height = {Min = -0.5, Max = 3.5},
+        Width = {Min = 3, Max = 4.6}, Tall = {Min = 1.3, Max = 2.1},
+        Interval = {Min = 2, Max = 5}, TypeEvery = {Min = 0.15, Max = 0.6},
+        Spring = {Min = 14, Max = 40}, Ratio = {Min = 0.45, Max = 0.7}, Flicker = {Min = 0.3, Max = 0.85},
+        Dots = '<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font>',
+        Titles = {"panel.lua", "console", "status", "output", "system"},
+        Tints = {[":"] = "#7CFFB2", ["-"] = "#6F8FA0", ["["] = "#FFD479", Default = "#C8F5FF"},
+        Lines = {
+            "initialize()", "check_status()", "load_config()", "sync_data()",
+            "local ok = pcall(run)", "for i, item in ipairs(list) do",
+            "  process(item)", "end", "-- module loaded", "-- system ready",
+            "[OK] loaded", "[INFO] running", "while task.wait() do",
+            "  update()", "end", "return true",
+        },
+        Conn = nil, Folder = nil,
+    }
+    local function new(class, props, parent)
+        local o = Instance.new(class)
+        for k, v in next, props do o[k] = v end
+        if parent then o.Parent = parent end
+        return o
+    end
+    local function rand(r) return r.Min + (r.Max - r.Min) * math.random() end
+    local function noise(n) return (math.random() * 2 - 1) * n end
+    local function pick(list) return list[math.random(#list)] end
+    local function ease(dt, rate) return 1 - math.exp(-dt * rate) end
+    local function adLine()
+        local t = pick(AD.Lines)
+        return ('<font color="%s">%s</font>'):format(AD.Tints[t:sub(1, 1)] or AD.Tints.Default, t)
+    end
+    local function adType(panel, now)
+        table.insert(panel.Lines, adLine())
+        if #panel.Lines > AD.MaxLines then table.remove(panel.Lines, 1) end
+        local text = table.concat(panel.Lines, "\n")
+        for _, l in ipairs(panel.Labels) do l.Text = text end
+        panel.NextType = now + rand(AD.TypeEvery)
+    end
+    local function adPlace(panel, now)
+        local slot = AD.Arc * 2 / AD.Count
+        local ang = math.rad(slot * (panel.Index - 0.5 + noise(0.3)) - AD.Arc)
+        local r = rand(AD.Radius)
+        local pos = Vector3.new(math.sin(ang) * r, rand(AD.Height), -math.cos(ang) * r)
+        panel.Side = ang / math.rad(AD.Arc)
+        panel.Target = CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0)) * CFrame.Angles(0, 0, math.rad(noise(AD.Tilt)))
+        panel.Size = Vector3.new(rand(AD.Width), rand(AD.Tall), AD.Thick)
+        panel.Next = now + rand(AD.Interval)
+    end
+    local function adLabel(props, parent)
+        props.BackgroundTransparency, props.RichText, props.Font = 1, true, Enum.Font.Code
+        props.TextXAlignment, props.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+        return new("TextLabel", props, parent)
+    end
+    local function adMake(index)
+        local now = os.clock()
+        local part = new("Part", {
+            Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false,
+            Material = Enum.Material.SmoothPlastic, Color = AD.Color, Transparency = AD.Alpha,
+        }, AD.Folder)
+        local stiff = rand(AD.Spring)
+        local panel = {
+            Part = part, Index = index, Labels = {}, Lines = {},
+            Phase = math.random() * math.pi * 2, Vel = 0, Lag = 0,
+            Stiff = stiff, Damp = 2 * math.sqrt(stiff) * rand(AD.Ratio),
+        }
+        adPlace(panel, now)
+        panel.Current, part.Size = panel.Target, panel.Size
+        local title = AD.Dots .. "  " .. pick(AD.Titles)
+        local edge = AD.Color:Lerp(Color3.new(1, 1, 1), 0.6)
+        for _, face in ipairs({Enum.NormalId.Front, Enum.NormalId.Back}) do
+            local gui = new("SurfaceGui", { Face = face, LightInfluence = 0, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 80 }, part)
+            local frame = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true}, gui)
+            new("UIStroke", {Color = edge, Thickness = 2, Transparency = 0.15}, frame)
+            new("Frame", { Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 1, -2), BackgroundColor3 = edge, BorderSizePixel = 0 }, frame)
+            adLabel({Text = title, TextSize = 9, TextColor3 = edge, Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 0, 12)}, frame)
+            table.insert(panel.Labels, adLabel({ TextSize = 10, TextColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(6, 19), Size = UDim2.new(1, -12, 1, -24) }, frame))
+        end
+        for _ = 1, AD.MaxLines do adType(panel, now) end
+        table.insert(AD.Panels, panel)
+    end
+    local function adSample(time)
+        local h = AD.Hist
+        for i = #h, 1, -1 do
+            local a = h[i]
+            if a.Time <= time or i == 1 then
+                local b = h[i + 1] or a
+                local span = b.Time - a.Time
+                local t = span > 0 and math.clamp((time - a.Time) / span, 0, 1) or 0
+                return a.Yaw + (b.Yaw - a.Yaw) * t, a.Pos:Lerp(b.Pos, t)
+            end
+        end
+    end
+    local function adStep(dt)
+        local root = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+        if not root then return end
+        dt = math.min(dt, 1 / 30)
+        local now, look = os.clock(), root.CFrame.LookVector
+        local glitch = now >= AD.Next
+        if glitch then AD.Next = now + AD.FlickRate end
+        local glide, easeK = ease(dt, AD.Glide), ease(dt, AD.Smooth)
+        local fade, drift = ease(dt, AD.LagEase), ease(dt, AD.Drift)
+        local goal = math.atan2(-look.X, -look.Z)
+        local last = AD.Yaw or goal
+        AD.Yaw = last + (goal - last + math.pi) % (math.pi * 2) - math.pi
+        local vel = root.AssemblyLinearVelocity / AD.Speed
+        AD.Spin = AD.Spin + ((AD.Yaw - last) / dt - AD.Spin) * easeK
+        AD.Move = AD.Move:Lerp(vel.Magnitude > 1 and vel.Unit or vel, easeK)
+        local h = AD.Hist
+        table.insert(h, {Time = now, Yaw = AD.Yaw, Pos = root.Position})
+        while h[2] and h[2].Time < now - AD.Stagger * AD.Count - 0.5 do table.remove(h, 1) end
+        local turn = math.clamp(AD.Spin / AD.SpinRef, -1, 1)
+        local active = math.max(math.abs(turn), math.min(AD.Move.Magnitude, 1))
+        local facing = CFrame.Angles(0, AD.Yaw, 0)
+        local spread = AD.Stagger * (#AD.Panels - 1) * active
+        local shake = glitch and AD.Jitter or 0
+        for _, p in ipairs(AD.Panels) do
+            if now >= p.Next then adPlace(p, now) end
+            if now >= p.NextType then adType(p, now) end
+            local lead = math.clamp(-p.Side * turn + facing:VectorToWorldSpace(p.Target.Position.Unit):Dot(AD.Move), -1, 1)
+            p.Lag = p.Lag + ((1 - lead) / 2 * spread - p.Lag) * fade
+            local yaw, pos = adSample(now - p.Lag)
+            p.Pos = p.Pos and p.Pos:Lerp(pos, drift) or pos
+            p.Yaw = p.Yaw or yaw
+            p.Vel = p.Vel + (p.Stiff * (yaw - p.Yaw) - p.Damp * p.Vel) * dt
+            p.Yaw = p.Yaw + p.Vel * dt
+            p.Current = p.Current:Lerp(p.Target, glide)
+            p.Part.Size = p.Part.Size:Lerp(p.Size, glide)
+            p.Part.CFrame = CFrame.new(p.Pos) * CFrame.Angles(0, p.Yaw, 0) * p.Current
+                * CFrame.new(noise(shake) + math.sin(now * 0.9 + p.Phase * 2) * AD.Sway, noise(shake) + math.sin(now * 1.5 + p.Phase) * AD.Bob, 0)
+                * CFrame.Angles(0, 0, -p.Vel * AD.Bank)
+            if glitch then p.Part.Transparency = math.random() < AD.Chaos and rand(AD.Flicker) or AD.Alpha end
+        end
+    end
+    local function adClear()
+        if AD.Conn then AD.Conn:Disconnect(); AD.Conn = nil end
+        if AD.Folder then AD.Folder:Destroy(); AD.Folder = nil end
+        table.clear(AD.Panels); table.clear(AD.Hist)
+        AD.Yaw, AD.Spin, AD.Move = nil, 0, Vector3.zero
+    end
+    local function adToggle(on)
+        if on == AD.On then return end
+        AD.On = on
+        adClear()
+        if on then
+            AD.Folder = new("Folder", {Name = "PanelFX"}, Workspace)
+            for i = 1, AD.Count do adMake(i) end
+            AD.Conn = RunService.Heartbeat:Connect(adStep)
+        end
+    end
+    local function adRebuild() if AD.On then adToggle(false); adToggle(true) end end
+
+    sectionAdminFX:Toggle({ Name = "开启面板特效", Value = false, Callback = function(state) adToggle(state) end })
+    sectionAdminFX:Slider({ Name = "面板数量", Value = { Min = 1, Max = 8, Default = 4 }, Callback = function(v) AD.Count = math.floor(v); adRebuild() end })
+    sectionAdminFX:Colorpicker({ Name = "面板颜色", Default = Color3.fromRGB(60, 175, 215), Transparency = 0.2, Callback = function(color) AD.Color = color; adRebuild() end })
+end
 
     Window:TabDivider()
 
@@ -1055,7 +1667,6 @@ local musicLibrary = {
     {name = "认清现实", id = "rbxassetid://136847919947471"},
     {name = "Passo bem solto", id = "rbxassetid://106185171358009"},
     {name = "索尼克EXE", id = "rbxassetid://131415306381990"},
-    {name = "Unhappy", id = "rbxassetid://88523902860927"},
     {name = "凤凰", id = "rbxassetid://77715601943266"},
 }
 for _, m in ipairs(musicLibrary) do
@@ -1081,9 +1692,597 @@ local battleSounds = {
 for _, s in ipairs(battleSounds) do
     sectionBattle:Audio({ Name = s.name, SubName = "梗音效", Audio = s.id, Volume = 0.8, Looped = false, AutoPlay = false, PlayOutsideWindow = false })
 end
+local sectionNetease
+xpcall(function()
+    local MusicService = {}
+    local RequestFn = request or http_request or (http and http.request)
+    local GetAsset = getcustomasset or getsynasset
+    local MUSIC_DIR = "KuanScript/music"
+    pcall(function()
+        if isfolder and makefolder then
+            if not isfolder("KuanScript") then makefolder("KuanScript") end
+            if not isfolder(MUSIC_DIR) then makefolder(MUSIC_DIR) end
+        end
+    end)
 
-Window:TabDivider()
+    local function apiGet(path, params)
+        if not RequestFn then return nil end
+        local qs = {}
+        for k, v in pairs(params or {}) do qs[#qs + 1] = k .. "=" .. HttpService:UrlEncode(tostring(v)) end
+        local url = "https://music.163.com" .. path
+        if #qs > 0 then url = url .. "?" .. table.concat(qs, "&") end
+        local ok, resp = pcall(function()
+            return RequestFn({
+                Url = url, Method = "GET",
+                Headers = {
+                    ["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",
+                    ["Referer"] = "https://music.163.com/",
+                    ["Cookie"] = "NMTID=1; os=pc; appver=2.0.2",
+                },
+            })
+        end)
+        if not ok or type(resp) ~= "table" then return nil end
+        local body = resp.Body or resp.body
+        if type(body) ~= "string" or body == "" then return nil end
+        local ok2, decoded = pcall(function() return HttpService:JSONDecode(body) end)
+        if not ok2 then return nil end
+        return decoded
+    end
 
+    function MusicService.Search(keyword, limit)
+        limit = limit or 10
+        local data = apiGet("/api/search/get", { s = keyword, type = 1, limit = limit, offset = 0 })
+        if not data or not data.result or not data.result.songs then return {} end
+        local out = {}
+        for _, s in ipairs(data.result.songs) do
+            local artist = ""
+            if s.artists and s.artists[1] then artist = s.artists[1].name or "" end
+            table.insert(out, { id = tostring(s.id), name = s.name or "", artist = artist, album = (s.album and s.album.name) or "", duration = (tonumber(s.duration) or 0) / 1000 })
+        end
+        return out
+    end
+
+    function MusicService.GetUrl(songId)
+        local data = apiGet("/api/song/enhance/player/url", { id = songId, ids = "[" .. tostring(songId) .. "]", br = 128000 })
+        local url = data and data.data and data.data[1] and data.data[1].url
+        if not url or url == "" then
+            data = apiGet("/api/song/enhance/player/url/v1", { id = songId, ids = "[" .. tostring(songId) .. "]", level = "standard", encodeType = "mp3" })
+            url = data and data.data and data.data[1] and data.data[1].url
+        end
+        return url
+    end
+
+    function MusicService.Download(songId, url)
+        if not RequestFn or not GetAsset or type(writefile) ~= "function" then return nil end
+        local path = MUSIC_DIR .. "/" .. tostring(songId) .. ".mp3"
+        if isfile and isfile(path) then
+            local ok, asset = pcall(function() return GetAsset(path) end)
+            if ok and type(asset) == "string" and asset ~= "" then return asset end
+        end
+        local ok, resp = pcall(function()
+            return RequestFn({ Url = url, Method = "GET", Headers = { ["User-Agent"] = "Mozilla/5.0", ["Referer"] = "https://music.163.com/" } })
+        end)
+        if not ok or type(resp) ~= "table" then return nil end
+        local body = resp.Body or resp.body
+        if type(body) ~= "string" or #body < 1000 then return nil end
+        local wok = pcall(function() writefile(path, body) end)
+        if not wok then return nil end
+        local aok, asset = pcall(function() return GetAsset(path) end)
+        if aok and type(asset) == "string" and asset ~= "" then return asset end
+        return nil
+    end
+
+    MusicService.CurrentSound = nil
+    function MusicService.Stop()
+        if MusicService.CurrentSound then
+            pcall(function() MusicService.CurrentSound:Stop() end)
+            pcall(function() MusicService.CurrentSound:Destroy() end)
+            MusicService.CurrentSound = nil
+        end
+    end
+
+    function MusicService.PlayAsync(songId, volume, onDone)
+        task.spawn(function()
+            MusicService.Stop()
+            local url = MusicService.GetUrl(songId)
+            if not url or url == "" then if onDone then onDone(false, "无可用播放地址") end return end
+            local asset = MusicService.Download(songId, url)
+            if not asset then if onDone then onDone(false, "下载失败") end return end
+            local s = Instance.new("Sound")
+            s.SoundId = asset
+            s.Volume = volume or 0.8
+            s.Parent = SoundService
+            s:Play()
+            MusicService.CurrentSound = s
+            if onDone then onDone(true) end
+        end)
+    end
+
+    local MusicLyricState = {
+        Enabled3D = true, Enabled2D = true,
+        Mode = "固定跟随", Distance = 10, Scale = 100,
+        Karaoke = true, ShowTranslation = true,
+        Lyrics = {}, CurrentIndex = 0, CurrentSongId = nil,
+        Generation = 0, FixedCFrame = nil, Loaded = false,
+        Source = "NONE", LastLineChange = 0, CurrentTitle = "",
+        NextFlashTime = 0,
+        OffsetX = 0, OffsetY = 0, OffsetZ = 0,
+    }
+    local MusicLyricsCache = {}
+
+    local function EscapeRich(text) return tostring(text or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;") end
+
+    local function ParseLRC(content)
+        local lyrics = {}
+        content = tostring(content or ""):gsub("\r\n", "\n"):gsub("\r", "\n")
+        for rawLine in (content .. "\n"):gmatch("(.-)\n") do
+            local text = rawLine:gsub("%b[]", ""):match("^%s*(.-)%s*$") or ""
+            local found = false
+            for m, s, frac in rawLine:gmatch("%[(%d+):(%d+)[%.:](%d+)%]") do
+                found = true
+                local fracN = tonumber(frac) or 0
+                if #frac == 1 then fracN = fracN / 10 elseif #frac == 2 then fracN = fracN / 100 else fracN = fracN / (10 ^ #frac) end
+                local t = (tonumber(m) or 0) * 60 + (tonumber(s) or 0) + fracN
+                if text ~= "" then table.insert(lyrics, { start = t, text = text, words = nil }) end
+            end
+            if not found then
+                for m, s in rawLine:gmatch("%[(%d+):(%d+)%]") do
+                    local t = (tonumber(m) or 0) * 60 + (tonumber(s) or 0)
+                    if text ~= "" then table.insert(lyrics, { start = t, text = text, words = nil }) end
+                end
+            end
+        end
+        table.sort(lyrics, function(a, b) return a.start < b.start end)
+        for i, line in ipairs(lyrics) do
+            local nxt = lyrics[i + 1]
+            line.finish = nxt and nxt.start or (line.start + 8)
+            line.duration = math.max(0.2, line.finish - line.start)
+        end
+        return lyrics
+    end
+
+    local function ParseYRC(content)
+        local lyrics = {}
+        content = tostring(content or ""):gsub("\r\n", "\n"):gsub("\r", "\n")
+        for rawLine in (content .. "\n"):gmatch("(.-)\n") do
+            if rawLine:sub(1, 1) ~= "{" then
+                local lineStart, lineDuration, body = rawLine:match("^%[(%d+),(%d+)%](.+)$")
+                if lineStart and lineDuration and body then
+                    local words, full = {}, ""
+                    for ws, wd, wt in body:gmatch("%((%d+),(%d+),[^%)]*%)([^%(]*)") do
+                        wt = tostring(wt or "")
+                        if wt ~= "" then
+                            full = full .. wt
+                            table.insert(words, { start = (tonumber(ws) or 0) / 1000, duration = math.max(0.01, (tonumber(wd) or 0) / 1000), text = wt })
+                        end
+                    end
+                    if full ~= "" then
+                        local st = (tonumber(lineStart) or 0) / 1000
+                        local du = (tonumber(lineDuration) or 0) / 1000
+                        table.insert(lyrics, { start = st, finish = st + math.max(du, 0.2), duration = math.max(du, 0.2), text = full, words = words })
+                    end
+                end
+            end
+        end
+        table.sort(lyrics, function(a, b) return a.start < b.start end)
+        return lyrics
+    end
+
+    local function AttachTranslation(lyrics, translation)
+        if type(lyrics) ~= "table" or type(translation) ~= "table" then return end
+        for _, line in ipairs(lyrics) do
+            local best, bestDist = nil, 999
+            for _, tr in ipairs(translation) do
+                local d = math.abs((tr.start or 0) - (line.start or 0))
+                if d < bestDist then bestDist = d; best = tr.text end
+                if tr.start > line.start + 0.5 then break end
+            end
+            if bestDist <= 0.45 then line.translation = best end
+        end
+    end
+
+    local function FetchLyrics(songId)
+        songId = tostring(songId or "")
+        if songId == "" then return nil end
+        if MusicLyricsCache[songId] then return MusicLyricsCache[songId] end
+        local data = apiGet("/api/song/lyric/v1", { id = songId, cp = "false", tv = 0, lv = 0, rv = 0, kv = 0, yv = 0, ytv = 0, yrv = 0 })
+        if type(data) ~= "table" then data = apiGet("/api/song/lyric", { id = songId, lv = -1, kv = -1, tv = -1 }) end
+        if type(data) ~= "table" then return nil end
+        local lyrics, source = {}, "LRC"
+        local yrc = data.yrc and data.yrc.lyric
+        if type(yrc) == "string" and yrc ~= "" then
+            local p = ParseYRC(yrc)
+            if #p > 0 then lyrics = p; source = "YRC" end
+        end
+        if #lyrics == 0 then
+            local lrc = data.lrc and data.lrc.lyric
+            if type(lrc) == "string" then lyrics = ParseLRC(lrc) end
+        end
+        local trText = (data.tlyric and data.tlyric.lyric) or (data.ytlrc and data.ytlrc.lyric)
+        if type(trText) == "string" and trText ~= "" then AttachTranslation(lyrics, ParseLRC(trText)) end
+        local res = { lyrics = lyrics, source = source }
+        MusicLyricsCache[songId] = res
+        return res
+    end
+
+    local function FindActiveLine(lyrics, pos)
+        if type(lyrics) ~= "table" or #lyrics == 0 then return 0 end
+        local low, high, result = 1, #lyrics, 0
+        while low <= high do
+            local mid = math.floor((low + high) / 2)
+            if lyrics[mid].start <= pos then result = mid; low = mid + 1 else high = mid - 1 end
+        end
+        return result
+    end
+
+    local function BuildKaraoke(line, pos)
+        if not MusicLyricState.Karaoke or type(line.words) ~= "table" or #line.words == 0 then return EscapeRich(line.text) end
+        local out = {}
+        for _, w in ipairs(line.words) do
+            local txt = EscapeRich(w.text)
+            local st = w.start or 0
+            local fi = st + (w.duration or 0)
+            if pos >= fi then table.insert(out, '<font color="#F5F5F8">' .. txt .. "</font>")
+            elseif pos >= st then table.insert(out, '<font color="#E01A3F">' .. txt .. "</font>")
+            else table.insert(out, '<font color="#777780">' .. txt .. "</font>") end
+        end
+        return table.concat(out)
+    end
+
+    local function LoadLyrics(songId)
+        songId = tostring(songId or "")
+        if songId == "" then return end
+        MusicLyricState.Generation = MusicLyricState.Generation + 1
+        local gen = MusicLyricState.Generation
+        MusicLyricState.CurrentSongId = songId
+        MusicLyricState.Lyrics = {}
+        MusicLyricState.CurrentIndex = 0
+        MusicLyricState.Loaded = false
+        MusicLyricState.FixedCFrame = nil
+        MusicLyricState.NextFlashTime = 0
+        MusicLyricState.OffsetX = 0
+        MusicLyricState.OffsetY = 0
+        MusicLyricState.OffsetZ = 0
+        task.spawn(function()
+            local ok, res = pcall(FetchLyrics, songId)
+            if gen ~= MusicLyricState.Generation then return end
+            if ok and type(res) == "table" then
+                MusicLyricState.Lyrics = res.lyrics or {}
+                MusicLyricState.Source = res.source or "LRC"
+            else
+                MusicLyricState.Lyrics = {}
+            end
+            MusicLyricState.Loaded = true
+            MusicLyricState.CurrentIndex = 0
+        end)
+    end
+
+    local function ClearLyrics()
+        MusicLyricState.Lyrics = {}
+        MusicLyricState.CurrentIndex = 0
+        MusicLyricState.CurrentSongId = nil
+        MusicLyricState.Loaded = false
+        MusicLyricState.FixedCFrame = nil
+        MusicLyricState.NextFlashTime = 0
+        MusicLyricState.OffsetX = 0
+        MusicLyricState.OffsetY = 0
+        MusicLyricState.OffsetZ = 0
+    end
+
+    local Lyric2DGui = Instance.new("ScreenGui")
+    Lyric2DGui.Name = "CART3R_2D_LYRICS"
+    Lyric2DGui.ResetOnSpawn = false
+    Lyric2DGui.IgnoreGuiInset = true
+    Lyric2DGui.DisplayOrder = 999999
+    Lyric2DGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+    local Lyric2DRoot = Instance.new("Frame")
+    Lyric2DRoot.AnchorPoint = Vector2.new(0.5, 1)
+    Lyric2DRoot.Position = UDim2.new(0.5, 0, 1, -82)
+    Lyric2DRoot.Size = UDim2.new(0.94, 0, 0, 118)
+    Lyric2DRoot.BackgroundTransparency = 1
+    Lyric2DRoot.Visible = false
+    Lyric2DRoot.Parent = Lyric2DGui
+
+    local Lyric2DGlow = Instance.new("TextLabel")
+    Lyric2DGlow.BackgroundTransparency = 1
+    Lyric2DGlow.Position = UDim2.fromOffset(0, 15)
+    Lyric2DGlow.Size = UDim2.new(1, 0, 0, 46)
+    Lyric2DGlow.Font = Enum.Font.GothamBold
+    Lyric2DGlow.TextSize = 22
+    Lyric2DGlow.TextWrapped = true
+    Lyric2DGlow.TextXAlignment = Enum.TextXAlignment.Center
+    Lyric2DGlow.TextYAlignment = Enum.TextYAlignment.Center
+    Lyric2DGlow.TextColor3 = Color3.fromRGB(255, 20, 50)
+    Lyric2DGlow.TextTransparency = 0.68
+    Lyric2DGlow.Parent = Lyric2DRoot
+
+    local Lyric2DCurrent = Instance.new("TextLabel")
+    Lyric2DCurrent.BackgroundTransparency = 1
+    Lyric2DCurrent.Position = UDim2.fromOffset(0, 15)
+    Lyric2DCurrent.Size = UDim2.new(1, 0, 0, 46)
+    Lyric2DCurrent.Font = Enum.Font.GothamBold
+    Lyric2DCurrent.TextSize = 22
+    Lyric2DCurrent.TextWrapped = true
+    Lyric2DCurrent.RichText = true
+    Lyric2DCurrent.TextXAlignment = Enum.TextXAlignment.Center
+    Lyric2DCurrent.TextYAlignment = Enum.TextYAlignment.Center
+    Lyric2DCurrent.TextColor3 = Color3.fromRGB(245, 245, 248)
+    Lyric2DCurrent.TextStrokeColor3 = Color3.fromRGB(125, 5, 22)
+    Lyric2DCurrent.TextStrokeTransparency = 0.42
+    Lyric2DCurrent.ZIndex = 3
+    Lyric2DCurrent.Parent = Lyric2DRoot
+
+    local Lyric2DTranslation = Instance.new("TextLabel")
+    Lyric2DTranslation.BackgroundTransparency = 1
+    Lyric2DTranslation.Position = UDim2.fromOffset(0, 59)
+    Lyric2DTranslation.Size = UDim2.new(1, 0, 0, 23)
+    Lyric2DTranslation.Font = Enum.Font.GothamMedium
+    Lyric2DTranslation.TextSize = 13
+    Lyric2DTranslation.TextWrapped = true
+    Lyric2DTranslation.TextXAlignment = Enum.TextXAlignment.Center
+    Lyric2DTranslation.TextColor3 = Color3.fromRGB(190, 190, 198)
+    Lyric2DTranslation.TextStrokeTransparency = 0.65
+    Lyric2DTranslation.ZIndex = 3
+    Lyric2DTranslation.Parent = Lyric2DRoot
+
+    local Lyric2DNext = Instance.new("TextLabel")
+    Lyric2DNext.BackgroundTransparency = 1
+    Lyric2DNext.Position = UDim2.fromOffset(0, 83)
+    Lyric2DNext.Size = UDim2.new(1, 0, 0, 25)
+    Lyric2DNext.Font = Enum.Font.GothamMedium
+    Lyric2DNext.TextSize = 13
+    Lyric2DNext.TextWrapped = true
+    Lyric2DNext.TextXAlignment = Enum.TextXAlignment.Center
+    Lyric2DNext.TextColor3 = Color3.fromRGB(125, 125, 135)
+    Lyric2DNext.TextStrokeTransparency = 0.75
+    Lyric2DNext.ZIndex = 2
+    Lyric2DNext.Parent = Lyric2DRoot
+
+    local anchor = Instance.new("Part")
+    anchor.Name = "CART3R_3D_LYRIC_ANCHOR"
+    anchor.Size = Vector3.new(8, 3, 0.05)
+    anchor.Transparency = 1
+    anchor.Anchored = true
+    anchor.CanCollide = false
+    anchor.CanTouch = false
+    anchor.CanQuery = false
+    anchor.CastShadow = false
+    anchor.CFrame = CFrame.new(0, -500, 0)
+    anchor.Parent = workspace
+
+    local Lyric3D = {}
+    local function buildSurface(face)
+        local sg = Instance.new("SurfaceGui")
+        sg.Name = "CART3R_IMMERSIVE_LYRICS"
+        sg.Adornee = anchor
+        sg.Face = face
+        sg.AlwaysOnTop = false
+        sg.LightInfluence = 0
+        sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+        sg.CanvasSize = Vector2.new(900, 320)
+        sg.Enabled = false
+        sg.Parent = anchor
+
+        local root = Instance.new("Frame")
+        root.BackgroundTransparency = 1
+        root.Size = UDim2.fromScale(1, 1)
+        root.Parent = sg
+        local scale = Instance.new("UIScale")
+        scale.Scale = 1
+        scale.Parent = root
+
+        local current = Instance.new("TextLabel")
+        current.BackgroundTransparency = 1
+        current.AnchorPoint = Vector2.new(0.5, 0.5)
+        current.Position = UDim2.fromScale(0.5, 0.45)
+        current.Size = UDim2.fromScale(0.96, 0.38)
+        current.Font = Enum.Font.GothamBold
+        current.Text = ""
+        current.TextColor3 = Color3.fromRGB(245, 245, 248)
+        current.TextStrokeColor3 = Color3.fromRGB(12, 12, 16)
+        current.TextStrokeTransparency = 0.20
+        current.TextScaled = true
+        current.RichText = true
+        current.ZIndex = 3
+        current.Parent = root
+
+        local trans = Instance.new("TextLabel")
+        trans.BackgroundTransparency = 1
+        trans.AnchorPoint = Vector2.new(0.5, 0.5)
+        trans.Position = UDim2.fromScale(0.5, 0.69)
+        trans.Size = UDim2.fromScale(0.82, 0.15)
+        trans.Font = Enum.Font.GothamMedium
+        trans.Text = ""
+        trans.TextColor3 = Color3.fromRGB(205, 205, 212)
+        trans.TextStrokeColor3 = Color3.fromRGB(10, 10, 12)
+        trans.TextStrokeTransparency = 0.38
+        trans.TextScaled = true
+        trans.ZIndex = 3
+        trans.Parent = root
+
+        local nxt = Instance.new("TextLabel")
+        nxt.BackgroundTransparency = 1
+        nxt.AnchorPoint = Vector2.new(0.5, 0.5)
+        nxt.Position = UDim2.fromScale(0.5, 0.86)
+        nxt.Size = UDim2.fromScale(0.78, 0.11)
+        nxt.Font = Enum.Font.Gotham
+        nxt.Text = ""
+        nxt.TextColor3 = Color3.fromRGB(155, 155, 165)
+        nxt.TextStrokeColor3 = Color3.fromRGB(8, 8, 10)
+        nxt.TextStrokeTransparency = 0.55
+        nxt.TextScaled = true
+        nxt.ZIndex = 2
+        nxt.Parent = root
+
+        return { Surface = sg, Root = root, Scale = scale, Current = current, Translation = trans, Next = nxt }
+    end
+    Lyric3D.Front = buildSurface(Enum.NormalId.Back)
+    Lyric3D.Back = buildSurface(Enum.NormalId.Front)
+
+    RunService.RenderStepped:Connect(function(dt)
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local sound = MusicService.CurrentSound
+        local lyrics = MusicLyricState.Lyrics or {}
+        local hasSong = MusicLyricState.CurrentSongId ~= nil
+        local pos = sound and (tonumber(sound.TimePosition) or 0) or 0
+        local idx = FindActiveLine(lyrics, pos)
+
+        if MusicLyricState.Enabled2D and hasSong then
+            Lyric2DRoot.Visible = true
+            if not MusicLyricState.Loaded then
+                Lyric2DCurrent.Text = "歌词加载中..."
+                Lyric2DGlow.Text = ""
+                Lyric2DTranslation.Text = ""
+                Lyric2DNext.Text = ""
+            elseif idx <= 0 then
+                Lyric2DCurrent.Text = "♪"
+                Lyric2DGlow.Text = "♪"
+                Lyric2DTranslation.Text = ""
+                Lyric2DNext.Text = lyrics[1] and tostring(lyrics[1].text or "") or ""
+            else
+                local line = lyrics[idx]
+                local nxt = lyrics[idx + 1]
+                Lyric2DCurrent.Text = BuildKaraoke(line, pos)
+                Lyric2DGlow.Text = tostring(line.text or "")
+                if MusicLyricState.ShowTranslation and line.translation and line.translation ~= "" then
+                    Lyric2DTranslation.Text = tostring(line.translation)
+                    Lyric2DTranslation.Visible = true
+                else
+                    Lyric2DTranslation.Text = ""
+                    Lyric2DTranslation.Visible = false
+                end
+                Lyric2DNext.Text = nxt and tostring(nxt.text or "") or ""
+            end
+        else
+            Lyric2DRoot.Visible = false
+        end
+
+        if not MusicLyricState.Enabled3D or not hasSong then
+            Lyric3D.Front.Surface.Enabled = false
+            Lyric3D.Back.Surface.Enabled = false
+            return
+        end
+        Lyric3D.Front.Surface.Enabled = true
+        Lyric3D.Back.Surface.Enabled = true
+
+        if not MusicLyricState.Loaded then return end
+
+        local camPos = cam.CFrame.Position
+        local camLook = cam.CFrame.LookVector
+        local camRight = cam.CFrame.RightVector
+
+        local function makeDesired(offsetX, offsetY, offsetZ)
+            local p = camPos + camLook * ((MusicLyricState.Distance or 10) + (offsetZ or 0)) + camRight * (offsetX or 0) + Vector3.new(0, -0.15 + (offsetY or 0), 0)
+            return CFrame.lookAt(p, p + camLook * 100) * CFrame.Angles(0, math.pi, 0)
+        end
+
+        if MusicLyricState.Mode == "跟随视角" then
+            anchor.CFrame = makeDesired(0, 0, 0)
+        elseif MusicLyricState.Mode == "固定跟随" then
+            if os.clock() >= (MusicLyricState.NextFlashTime or 0) then
+                MusicLyricState.OffsetX = math.random(-22, 22) / 10
+                MusicLyricState.OffsetY = math.random(-10, 10) / 10
+                MusicLyricState.OffsetZ = math.random(-10, 15) / 10
+                MusicLyricState.FixedCFrame = makeDesired(MusicLyricState.OffsetX, MusicLyricState.OffsetY, MusicLyricState.OffsetZ)
+                MusicLyricState.LastLineChange = os.clock()
+                MusicLyricState.NextFlashTime = os.clock() + 3
+            end
+            anchor.CFrame = MusicLyricState.FixedCFrame or makeDesired(0, 0, 0)
+        else
+            if not MusicLyricState.FixedCFrame then
+                MusicLyricState.FixedCFrame = makeDesired(0, 0, 0)
+            end
+            anchor.CFrame = MusicLyricState.FixedCFrame
+        end
+
+        local since = os.clock() - (MusicLyricState.LastLineChange or 0)
+        local flash = 1
+        if since < 0.18 then
+            flash = 1 + (1 - since / 0.18) * 0.12
+        end
+
+        local text = idx > 0 and BuildKaraoke(lyrics[idx], pos) or "♪"
+        local transText = idx > 0 and lyrics[idx].translation or ""
+        local nextText = (idx > 0 and lyrics[idx + 1] and tostring(lyrics[idx + 1].text or "")) or ""
+        for _, sf in ipairs({Lyric3D.Front, Lyric3D.Back}) do
+            sf.Current.Text = text
+            sf.Translation.Text = (MusicLyricState.ShowTranslation and transText) and tostring(transText) or ""
+            sf.Translation.Visible = sf.Translation.Text ~= ""
+            sf.Next.Text = nextText
+            sf.Scale.Scale = (MusicLyricState.Scale or 100) / 100 * flash
+        end
+    end)
+
+    sectionNetease = tabMusic:Section({ Name = "网易云音乐", SubName = "搜索 · 播放 · 2D/3D 歌词", Logo = "83701039519151", Collapsible = true, Collapsed = true })
+    local neSearchValue, neResults, neSelectedId, neSelectedName, neVolume, neDropdown = "", {}, nil, "", 0.8, nil
+
+    sectionNetease:Textbox({ Name = "搜索关键词", Placeholder = "歌名 / 歌手", Callback = function(v) neSearchValue = tostring(v or "") end })
+    sectionNetease:Button({
+        Name = "搜索",
+        Callback = function()
+            if neSearchValue == "" then return end
+            local list = MusicService.Search(neSearchValue, 10)
+            neResults = list
+            local opts = {}
+            for _, s in ipairs(list) do table.insert(opts, s.name .. " - " .. s.artist .. " [" .. s.id .. "]") end
+            if #opts == 0 then opts = { "无结果" } end
+            if neDropdown and neDropdown.Refresh then pcall(function() neDropdown.Refresh(opts) end) end
+        end,
+    })
+    neDropdown = sectionNetease:Dropdown({
+        Name = "搜索结果",
+        Options = { "先搜索" },
+        Callback = function(val)
+            if type(val) ~= "string" then return end
+            local id = val:match("%[(%d+)%]")
+            if not id then return end
+            neSelectedId = id
+            for _, s in ipairs(neResults) do if s.id == id then neSelectedName = s.name .. " - " .. s.artist break end end
+        end,
+    })
+    if neDropdown and neDropdown.Refresh then pcall(function() neDropdown.Refresh({ "先搜索" }) end) end
+    sectionNetease:Slider({ Name = "音量", Value = { Min = 0, Max = 100, Default = 80 }, Callback = function(v) neVolume = (tonumber(v) or 80) / 100 end })
+    sectionNetease:Button({
+        Name = "播放选中",
+        Callback = function()
+            if not neSelectedId then return end
+            MusicLyricState.CurrentSongId = tostring(neSelectedId)
+            MusicLyricState.CurrentTitle = neSelectedName
+            LoadLyrics(neSelectedId)
+            MusicService.PlayAsync(neSelectedId, neVolume)
+        end,
+    })
+    sectionNetease:Button({ Name = "停止", Callback = function() MusicService.Stop(); ClearLyrics() end })
+    sectionNetease:Divider({ Name = "歌词追踪设置" })
+    sectionNetease:Toggle({ Name = "启用 2D 屏幕歌词", Value = true, Callback = function(v) MusicLyricState.Enabled2D = v end })
+    sectionNetease:Toggle({ Name = "启用 3D 悬浮歌词", Value = true, Callback = function(v)
+        MusicLyricState.Enabled3D = v
+        if not v then Lyric3D.Front.Surface.Enabled = false; Lyric3D.Back.Surface.Enabled = false end
+    end })
+    local neModeDropdown = sectionNetease:Dropdown({
+        Name = "3D 歌词位置模式",
+        Options = { "跟随视角", "固定跟随", "世界固定" },
+        Callback = function(v)
+            MusicLyricState.Mode = v
+            MusicLyricState.FixedCFrame = nil
+            MusicLyricState.NextFlashTime = 0
+            MusicLyricState.OffsetX = 0
+            MusicLyricState.OffsetY = 0
+            MusicLyricState.OffsetZ = 0
+        end,
+    })
+    if neModeDropdown and neModeDropdown.Refresh then
+        pcall(function() neModeDropdown.Refresh({ "跟随视角", "固定跟随", "世界固定" }) end)
+    end
+    sectionNetease:Slider({ Name = "3D 歌词距离", Value = { Min = 6, Max = 20, Default = 10 }, Callback = function(v) MusicLyricState.Distance = tonumber(v) or 10 end })
+    sectionNetease:Slider({ Name = "3D 歌词大小", Value = { Min = 65, Max = 150, Default = 100 }, Callback = function(v) MusicLyricState.Scale = tonumber(v) or 100 end })
+    sectionNetease:Toggle({ Name = "逐字卡拉 OK", Value = true, Callback = function(v) MusicLyricState.Karaoke = v end })
+    sectionNetease:Toggle({ Name = "显示翻译歌词", Value = true, Callback = function(v) MusicLyricState.ShowTranslation = v end })
+end, function(err)
+    warn("[CART3R Music Error] " .. tostring(err))
+end)
 local tabAutoChat = Soundify(Window:Tab("自动发言", "83701039519151"))
 local function sendMessage(msg)
     pcall(function()
@@ -1657,8 +2856,8 @@ sectionOther:Button({ Name = "叶脚本", Callback = function() loadstring(game:
                 pcall(function() if sectionVerify.Object then sectionVerify.Object.Visible = false end end)
                 for _, v in pairs(sectionVerify) do
                     if typeof(v) == "Instance" and (v:IsA("GuiObject") or v:IsA("Frame")) then
-                        pcall(function() 
-                            v.Visible = false 
+                        pcall(function()
+                            v.Visible = false
                             v.Size = UDim2.new(0,0,0,0)
                         end)
                     end
@@ -1726,7 +2925,6 @@ sectionOther:Button({ Name = "叶脚本", Callback = function() loadstring(game:
             noBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
             yesBtn.MouseButton1Click:Connect(function()
                 pcall(function() gui:Destroy() end)
-
                 if not egg2State.unlocked then
                     egg2State.unlocked = true
                     ensureEggTab()
@@ -1743,7 +2941,6 @@ sectionOther:Button({ Name = "叶脚本", Callback = function() loadstring(game:
                         })
                     end)
                 end
-
                 hideVerifyIfBothUnlocked()
             end)
         end
@@ -1764,7 +2961,6 @@ sectionOther:Button({ Name = "叶脚本", Callback = function() loadstring(game:
                     end
                     return
                 end
-
                 if egg2State.unlocked then
                     pcall(function()
                         game:GetService("StarterGui"):SetCore("SendNotification", {
@@ -1773,7 +2969,6 @@ sectionOther:Button({ Name = "叶脚本", Callback = function() loadstring(game:
                     end)
                     return
                 end
-
                 showConfirm2()
             end })
         end
@@ -1783,5 +2978,3 @@ end
 PlayExclusiveIntro(function()
     StartMain()
 end)
-
-
